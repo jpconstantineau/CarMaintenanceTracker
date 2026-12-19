@@ -1,5 +1,5 @@
-import { corners, tires, names, latestReadings, stats, tireUsage, economy, setNames } from './garage.js?v=d65a2bfdf465';
-import { icon, badge, esc, dateLabel, options, number, depth, table, button } from './ui.js?v=d65a2bfdf465';
+import { corners, tires, names, latestReadings, stats, tireUsage, economy, setNames } from './garage.js?v=f1e7593636be';
+import { icon, badge, esc, dateLabel, options, number, depth, table, button } from './ui.js?v=f1e7593636be';
 
 export const pages = {overview: 'Overview', tires: 'Tires', history: 'History', insights: 'Insights'};
 const quick = ['install','oil-change','maintenance','fueling'];
@@ -26,7 +26,7 @@ function diagram({records, set, car}) {
     ${conflict ? '<p role="alert">Mileage decreased. Check your odometer entries in History.</p>' : ''}
     ${session ? `<small>${session.operation === 'remove' ? 'Next install' : mounted === set ? 'On car' : 'Last layout'} · ${dateLabel(session.date)}${distance === null ? '' : ' · '+number(distance)+' '+car.odometerUnit+' tracked'}</small>` : ''}
     <div class="diagram">
-      <img src="./car.svg" alt="Vehicle viewed from above, front at top">
+      <img src="./car.svg?v=f1e7593636be" alt="Vehicle viewed from above, front at top">
       ${corners.map((corner,i) => {
         const letter = position[i], s = stats(latest[tires.indexOf(letter)]);
         return `<button type="button" class="wheel" data-do="tire:${letter}"><b>${letter}</b><span>${corner}

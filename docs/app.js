@@ -1,9 +1,9 @@
-import { createLocalStorage, serialize, deserialize, previewMerge, applyMerge } from './storage.js?v=d65a2bfdf465';
-import { createCollection, saveVehicle, saveSession, updateRecord, removeRecord } from './history.js?v=d65a2bfdf465';
-import { ordered, names, tireUsage } from './garage.js?v=d65a2bfdf465';
-import { esc, icon, field, select, button, today } from './ui.js?v=d65a2bfdf465';
-import { view, actions, pages, logRows } from './views.js?v=d65a2bfdf465';
-import { editor } from './entry.js?v=d65a2bfdf465';
+import { createLocalStorage, serialize, deserialize, previewMerge, applyMerge } from './storage.js?v=f1e7593636be';
+import { createCollection, saveVehicle, saveSession, updateRecord, removeRecord } from './history.js?v=f1e7593636be';
+import { ordered, names, tireUsage } from './garage.js?v=f1e7593636be';
+import { esc, icon, field, select, button, today } from './ui.js?v=f1e7593636be';
+import { view, actions, pages, logRows } from './views.js?v=f1e7593636be';
+import { editor } from './entry.js?v=f1e7593636be';
 
 const db = createLocalStorage();
 const main = document.querySelector('main');
@@ -235,4 +235,4 @@ window.addEventListener('pageshow',e => { if (e.persisted && !modal.open) run(op
 open().catch(error => {
   main.innerHTML = '<p role="alert">Could not open this device’s log. '+esc(error.message)+'</p><a href="./">Try again</a>';
 });
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=d65a2bfdf465',{updateViaCache:'none'}).catch(() => notify('Offline setup failed. Reopen online to retry.'));
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=f1e7593636be',{updateViaCache:'none'}).catch(() => notify('Offline setup failed. Reopen online to retry.'));

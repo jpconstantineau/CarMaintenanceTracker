@@ -1,28 +1,41 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 142 264" fill="none">
-<defs>
-  <linearGradient id="metal"><stop stop-color="#8da69f"/><stop offset=".1" stop-color="#cbd9d3"/><stop offset=".21" stop-color="#f1f6f1"/><stop offset=".5" stop-color="#e2ebe5"/><stop offset=".81" stop-color="#f1f6f1"/><stop offset=".91" stop-color="#c4d4cd"/><stop offset="1" stop-color="#8ca39e"/></linearGradient>
-  <linearGradient id="glass" x2=".4" y2="1"><stop stop-color="#182f34"/><stop offset=".6" stop-color="#416167"/><stop offset="1" stop-color="#20393e"/></linearGradient>
-  <g id="side" stroke-linejoin="round">
-    <path d="M16 80V43M16 186v36" stroke="#253939" stroke-width="15" stroke-linecap="round"/>
-    <path d="M20 97Q2 98 3 105q2 5 15 0" fill="#8da69f" stroke="#617c74"/>
-    <path d="M20 77Q19 113 21 200l12-15-2-75z" fill="url(#glass)" stroke="#142e30" stroke-width="2"/>
-    <path d="m19 138 14-1m-13 36 12-3" stroke="#c2d2ca" stroke-width="4"/>
-    <path d="M25 30l10 40m-15 133 12 13M33 104l3 86" stroke="#819d98"/>
-    <path d="M21 32q1-14 20-16l-6 9z" fill="#fffce4" stroke="#819d98"/>
-    <path d="M21 226l12 11 9 10-19-7z" fill="#c95b43" stroke="#783f33"/>
-    <path d="M26 41l-3 22M37 112l1 67" stroke="#fff" stroke-width="2"/>
-    <path d="M17 126v8m0 31v8" stroke="#5d7470" stroke-width="3" stroke-linecap="round"/>
-  </g>
-</defs>
-<rect x="13" y="10" width="116" height="249" rx="39" fill="#20362f" opacity=".12"/>
-<use href="#side"/><use href="#side" transform="translate(142) scale(-1 1)"/>
-<path d="M71 6Q22 6 19 27C14 52 15 219 20 239Q24 254 71 254Q118 254 122 239C127 219 128 52 123 27Q120 6 71 6Z" fill="url(#metal)" stroke="#778e89" stroke-width="1.5"/>
-<use href="#side"/><use href="#side" transform="translate(142) scale(-1 1)"/>
-<path d="M41 12q30-6 60 0l-6 4H47z" fill="#344f50"/>
-<path d="M21 69Q71 51 121 69L108 104Q71 94 34 104Z" fill="url(#glass)" stroke="#1d383b" stroke-width="2.5"/>
-<path d="m47 64 19-2-23 39-8 1-3-8zM84 63l7 1-22 33h-6z" fill="#8aa9a9" opacity=".24"/>
-<path d="M38 111Q71 105 104 111L103 184H39Z" stroke="#aec3b9" stroke-width="1.5"/>
-<path d="M36 193Q71 198 106 193L117 220Q71 232 25 220Z" fill="url(#glass)" stroke="#213639" stroke-width="2"/>
-<path d="M31 230q40 8 80 0M45 244q26 4 52 0" stroke="#859e98" stroke-width="2"/>
-<path d="M55 231h32" stroke="#ac4735" stroke-width="2.5"/>
+  <title>Black 2007 Honda Civic sedan viewed from above</title>
+  <defs>
+    <linearGradient id="metal">
+      <stop stop-color="#0c1318"/><stop offset=".065" stop-color="#434d54"/>
+      <stop offset=".13" stop-color="#141c21"/><stop offset=".22" stop-color="#060a0e"/>
+      <stop offset=".34" stop-color="#20272d"/><stop offset=".58" stop-color="#0e151b"/>
+      <stop offset=".78" stop-color="#060a0e"/><stop offset=".9" stop-color="#353e45"/>
+      <stop offset="1" stop-color="#0c1015"/>
+    </linearGradient>
+    <linearGradient id="glass" x2=".3" y2="1">
+      <stop stop-color="#172b32"/><stop offset=".55" stop-color="#58757c"/><stop offset="1" stop-color="#263d48"/>
+    </linearGradient>
+    <g id="side" stroke-linejoin="round">
+      <path d="M22 79Q7 79 6 86q1 5 14 1" fill="#12191f" stroke="#617276"/>
+      <path d="M23 69Q19 109 24 199L37 172 35 103Z" fill="url(#glass)" stroke="#070d11" stroke-width="2"/>
+      <path d="m22 132 14-1m-13 36 13-3m-13-77 7 4" stroke="#0b131b" stroke-width="4"/>
+      <path d="M24 70Q19 109 24 192M34 98l4 73M31 27l5 30" stroke="#879297"/>
+      <path d="M23 36Q26 17 49 16l-7 8z" fill="#e5edef" stroke="#839496"/>
+      <path d="m24 33 4-8 4 2z" fill="#f6a433"/>
+      <path d="M23 215q-1 19 6 22l15 5-7-16z" fill="#cd4536" stroke="#76251b"/>
+      <path d="m26 225 10 6-6 1z" fill="#f5e4ce"/>
+      <path d="M25 40l-2 19M40 107l1 59" stroke="#b7c6ca" opacity=".38"/>
+      <path d="M18 119v8m0 28v8" stroke="#78858f" stroke-width="2" stroke-linecap="round"/>
+    </g>
+  </defs>
+  <rect x="14" y="12" width="114" height="248" rx="41" fill="#17272c" opacity=".16"/>
+  <path d="M17 42v33m108-33v33M17 184v33m108-33v33" stroke="#101519" stroke-width="12" stroke-linecap="round"/>
+  <path d="M71 6Q27 7 22 26C15 49 14 212 21 234Q26 253 71 254Q116 253 121 234C128 212 127 49 120 26Q115 7 71 6Z" fill="url(#metal)" stroke="#57646b" stroke-width="1.4"/>
+  <use href="#side"/><use href="#side" transform="translate(142) scale(-1 1)"/>
+  <path d="M46 15Q71 9 96 15L91 18H51Z" fill="#a5b1b5"/>
+  <rect x="67" y="11" width="8" height="8" rx="2" fill="#060a0e" stroke="#dae4e6"/>
+  <path d="M69 12v6m4-6v6m-4-3h4" stroke="#eef3f6" stroke-width="1.4"/>
+  <path d="M23 62Q71 44 119 62L106 99Q71 89 36 99Z" fill="url(#glass)" stroke="#070d11" stroke-width="2.5"/>
+  <path d="m50 56 19-2-26 43-7 1-4-11zM84 54l7 1-22 38h-6z" fill="#baced2" opacity=".18"/>
+  <path d="M40 104Q71 99 102 104L101 169Q71 173 41 169Z" stroke="#374147"/>
+  <path d="M38 176Q71 180 104 176L116 210Q71 222 26 210Z" fill="url(#glass)" stroke="#080e14" stroke-width="2"/>
+  <path d="M40 186q31 4 62 0m-64 6q33 5 66 0m-68 6q35 6 70 0m-72 6q37 6 74 0" stroke="#152a33" opacity=".6"/>
+  <path d="M34 220q37 8 74 0M43 243q28 5 56 0" stroke="#515d65" stroke-width="1.5"/>
+  <path d="M59 214h24" stroke="#c54837" stroke-width="2.5"/>
 </svg>

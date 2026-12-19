@@ -77,8 +77,10 @@ test('keyboard creation, accessible validation, correction and cancel @live', as
   await page.goto('./advanced.html');
   await expect(page.getByRole('button', { name: 'Add vehicle', exact: true })).toBeVisible();
   await page.keyboard.press('Tab');
-  if (browserName !== 'webkit') {
-    await expect(page.getByRole('link', { name: 'Return to Roadbook' })).toBeFocused();
+  // WebKit follows the host preference for whether Tab visits links.
+  const home = page.getByRole('link', { name: 'Return to Roadbook' });
+  if (browserName !== 'webkit' || await home.evaluate(link => link.matches(':focus'))) {
+    await expect(home).toBeFocused();
     await page.keyboard.press('Tab');
   }
   await expect(page.getByRole('button', { name: 'JSON backups', exact: true })).toBeFocused();

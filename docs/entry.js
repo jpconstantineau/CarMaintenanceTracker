@@ -1,5 +1,5 @@
-import { tires, corners, points, names, operations, stats, latestReadings, setNames, tireUsage } from './garage.js?v=d65a2bfdf465';
-import { button, esc, options, field, select, today, depth } from './ui.js?v=d65a2bfdf465';
+import { tires, corners, points, names, operations, stats, latestReadings, setNames, tireUsage } from './garage.js?v=f1e7593636be';
+import { button, esc, options, field, select, today, depth } from './ui.js?v=f1e7593636be';
 
 const numeric = 'type="number" min="0" step="any" inputmode="decimal"';
 const value = raw => raw === '' ? null : Number(raw);

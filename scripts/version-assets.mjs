@@ -3,7 +3,7 @@ import {readFile, writeFile, readdir} from 'node:fs/promises';
 
 const docs = new URL('../docs/',import.meta.url);
 const names = (await readdir(docs)).filter(file => /\.(js|html|css|webmanifest|png|svg)$/.test(file)).sort();
-const references = /(['"])(\.\/[^'"?]+\.(?:js|css))(?:\?v=[a-f0-9]{12})?\1/g;
+const references = /(['"])(\.\/(?:[^'"?]+\.(?:js|css)|road\.png|car\.svg))(?:\?v=[a-f0-9]{12})?\1/g;
 const hash = createHash('sha256');
 const files = [];
 for (const name of names) {
@@ -18,7 +18,7 @@ for (const name of names) {
   files.push({name,url,source,normalized});
 }
 const version = hash.digest('hex').slice(0,12);
-const paths = names.filter(file => file !== 'sw.js').map(file => file + (/\.(js|css)$/.test(file) ? '?v='+version : ''));
+const paths = names.filter(file => file !== 'sw.js').map(file => file + (/\.(js|css)$|^(road\.png|car\.svg)$/.test(file) ? '?v='+version : ''));
 const stale = [];
 for (const {name,url,source,normalized} of files) {
   const expected = name === 'sw.js' ? normalized.replace("const version = '';", "const version = '"+version+"';")

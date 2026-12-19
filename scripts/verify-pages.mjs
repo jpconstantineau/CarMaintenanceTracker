@@ -30,7 +30,7 @@ if (build.commit !== commit || build.status !== 'built') {
   const index = execFileSync('git', ['show', `${commit}:docs/index.html`], { encoding: 'utf8' });
   const version = index.match(/app\.js\?v=([a-f0-9]{12})/)?.[1];
   result.assets = await Promise.all(files.map(async file => {
-    const query = /\.(js|css)$/.test(file) && version ? `v=${version}` : `release=${commit}`;
+    const query = /\.(js|css)$|^(road\.png|car\.svg)$/.test(file) && version ? `v=${version}` : `release=${commit}`;
     const response = await fetch(`${site}${file}?${query}`, { cache: 'no-store' });
     const expected = execFileSync('git', ['show', `${commit}:docs/${file}`], { maxBuffer: 10*1024*1024 });
     if (file.endsWith('.png')) return {file, matches: response.ok && expected.equals(Buffer.from(await response.arrayBuffer()))};
