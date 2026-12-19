@@ -1,7 +1,22 @@
 export const tires = [...'ABCD'];
 export const corners = ['Front left', 'Front right', 'Rear left', 'Rear right'];
 export const points = ['V', 'F', 'O', 'R'];
-export const operations = { measure: 'Tread measurement', rotate: 'Tire rotation', install: 'Install tires', remove: 'Remove tires' };
+export const directional = set => /\bwinter\b/i.test(set);
+export function rotationPlan(set, [fl,fr,rl,rr]) {
+  return (directional(set) ? [rl,rr,fl,fr] : [rr,rl,fl,fr]).join('');
+}
+export function changesSides(before,after) {
+  return Boolean(before && after && [...before].some((letter,i) => after.indexOf(letter)%2 !== i%2));
+}
+
+// An outgoing plan is not evidence that a tire was already remounted.
+export function lastOnCar(records, set) {
+  const record = records.find(r => r.setName === set || r.incomingSet === set);
+  if (!record) return null;
+  if (record.incomingSet === set) return record.installed;
+  return ['remove','swap'].includes(record.operation) ? record.before : record.after;
+}
+export const operations = { swap:'Tire swap', measure: 'Tread measurement', rotate: 'Tire rotation', install: 'Install tires', remove: 'Remove tires' };
 export const names = { ...operations, 'oil-change': 'Oil change', maintenance: 'Other service', fueling: 'Fuel fill-up',
   odometer: 'Odometer', 'oil-level': 'Oil level', 'oil-top-up': 'Oil top-up', 'oil-life': 'Oil life',
   gap: 'History gap', 'tire-change': 'Tire change', observation: 'Inspection' };
@@ -22,7 +37,32 @@ export function ordered(records) {
 }
 
 export function setNames(records) {
-  return [...new Set([...records.filter(r => r.kind === 'tires').map(r => r.setName), 'Summer', 'Winter'])];
+  return [...new Set([...records.filter(r => r.kind === 'tires').flatMap(r => [r.setName,r.incomingSet]).filter(Boolean), 'Summer', 'Winter'])];
+}
+
+export function placement(records,set) {
+  const last = records.find(r => r.setName === set || r.incomingSet === set);
+  if (!last) return null;
+  return last.incomingSet === set ? {date:last.date,operation:'install',after:last.installed} : last;
+}
+
+// Only a seasonal handoff closes the interval. Intermediate measurements,
+// rotations and service odometers must never shorten it.
+export function season(records, end) {
+  const start = records.find(r => r.kind === 'tire-change' ||
+    (r.kind === 'gap' && ['all','tires'].includes(r.historyType)) ||
+    ['install','remove','swap'].includes(r.operation));
+  const matches = start && (start.incomingSet ?? (start.operation === 'install' ? start.setName : null)) === end.setName;
+  const result = {start:matches ? start : null, distance:end.seasonDistance ?? null, reported:end.seasonDistance != null};
+  if (!matches || start.odometer == null || end.odometer == null) return result;
+  const factor = start.odometerUnit === end.odometerUnit ? 1 : start.odometerUnit === 'mi' ? 1.609344 : 1/1.609344;
+  const distance = end.odometer - start.odometer * factor;
+  return {...result, distance:distance < 0 ? null : distance, conflict:distance < 0, reported:false};
+}
+
+export function withSeasons(records) {
+  return records.map((record,i) => ['swap','remove'].includes(record.operation) ?
+    {...record, season:season(records.slice(i+1),record)} : record);
 }
 
 export function latestReadings(records, set) {
@@ -40,8 +80,9 @@ export function tireUsage(records, set, unit) {
       continue;
     }
     const km = record.odometerUnit === unit ? record.odometer : null;
-    if (record.kind === 'tires' && record.operation === 'remove' && mounted !== record.setName) {
-      mounted = start = null;
+    if (['remove','swap'].includes(record.operation) && mounted !== record.setName) {
+      mounted = record.incomingSet ?? null;
+      start = km;
       continue;
     }
     if (mounted === set && km != null) {
@@ -50,7 +91,7 @@ export function tireUsage(records, set, unit) {
       start = km;
     }
     if (record.kind === 'tires') {
-      const next = record.operation === 'remove' ? null : record.setName;
+      const next = record.operation === 'remove' ? null : record.incomingSet ?? record.setName;
       if (mounted !== next) start = km;
       mounted = next;
     }

@@ -1,22 +1,22 @@
-import { corners, tires, names, latestReadings, stats, tireUsage, economy, setNames } from './garage.js?v=f1e7593636be';
-import { icon, badge, esc, dateLabel, options, number, depth, table, button } from './ui.js?v=f1e7593636be';
+import { corners, tires, names, latestReadings, stats, tireUsage, economy, setNames, placement } from './garage.js?v=cfe7877c96bb';
+import { icon, badge, esc, dateLabel, options, number, depth, table, button } from './ui.js?v=cfe7877c96bb';
 
 export const pages = {overview: 'Overview', tires: 'Tires', history: 'History', insights: 'Insights'};
-const quick = ['install','oil-change','maintenance','fueling'];
+const quick = ['swap','oil-change','maintenance','fueling'];
 const title = r => r.kind === 'maintenance' && r.action ? r.action : names[r.operation || r.kind];
 const mileage = r => r.odometer == null ? '' : number(r.odometer) + ' ' + r.odometerUnit;
 
 export function actions(records, all = false) {
-  return (all ? ['measure', 'rotate', ...quick, 'remove', 'odometer'] : quick).map(k => {
+  return (all ? ['measure', 'rotate', ...quick, 'install','remove', 'odometer'] : quick).map(k => {
     const last = records.find(r => (r.operation || r.kind) === k);
-    return `<button class="row" type="button" data-do="new:${k}">${badge(k)}<span>${k === 'install' ? 'Tire swap' : names[k]}
+    return `<button class="row" type="button" data-do="new:${k}">${badge(k)}<span>${names[k]}
       ${last ? '<small>Last logged ' + dateLabel(last.date) + '</small>' : ''}</span>${icon('next')}</button>`;
   }).join('');
 }
 
 function diagram({records, set, car}) {
-  const session = records.find(r => r.setName === set);
-  const {mounted, distance, conflict} = tireUsage(records, set, car.odometerUnit);
+  const session = placement(records,set);
+  const {mounted, conflict} = tireUsage(records, set, car.odometerUnit);
   const latest = latestReadings(records, set);
   const position = session?.after ?? 'ABCD';
   return `<section class="panel layout">
@@ -24,10 +24,11 @@ function diagram({records, set, car}) {
       <div class="set">${set === 'Summer' ? icon('sun') : icon('tires')}<select id="set" aria-label="Tire set">${options(setNames(records),set)}</select>${icon('down')}</div>
     </div>
     ${conflict ? '<p role="alert">Mileage decreased. Check your odometer entries in History.</p>' : ''}
-    ${session ? `<small>${session.operation === 'remove' ? 'Next install' : mounted === set ? 'On car' : 'Last layout'} · ${dateLabel(session.date)}${distance === null ? '' : ' · '+number(distance)+' '+car.odometerUnit+' tracked'}</small>` : ''}
+    ${session ? `<small>${['remove','swap'].includes(session.operation) ? 'Next install' : mounted === set ? 'On car' : 'Last layout'} · ${dateLabel(session.date)}${session.after ? '' : ' · Positions unknown'}${session.season ? ' · '+seasonLabel(session) : ''}</small>` : ''}
     <div class="diagram">
-      <img src="./car.svg?v=f1e7593636be" alt="Vehicle viewed from above, front at top">
+      <img src="./car.svg?v=cfe7877c96bb" alt="Vehicle viewed from above, front at top">
       ${corners.map((corner,i) => {
+        if (session && !session.after) return `<div class="wheel"><b>?</b><span>${corner}</span></div>`;
         const letter = position[i], s = stats(latest[tires.indexOf(letter)]);
         return `<button type="button" class="wheel" data-do="tire:${letter}"><b>${letter}</b><span>${corner}
         <small>${s.average !== null ? depth(s.average)+' mm' : s.count ? s.count+'/8 readings' : '— mm'}</small></span></button>`;
@@ -40,7 +41,8 @@ function diagram({records, set, car}) {
 export function logRows(records) {
   if (!records.length) return '<p class="empty">No entries yet.</p>';
   return records.map(r => {
-    const details = [r.setName, r.after && r.before !== r.after ? r.before+' → '+r.after : r.after,
+    const details = [r.incomingSet ? r.setName+' → '+r.incomingSet : r.setName,
+      r.remount ? (r.season && r.setName.toLowerCase().includes('winter') ? 'Remount before next install' : 'Remounted on rims') : '', r.season ? seasonLabel(r) : r.after && r.before !== r.after ? r.before+' → '+r.after : r.after,
       r.fuelAmount != null ? number(r.fuelAmount)+' '+r.fuelUnit : '', r.partUsed,
       r.cost ? number(r.cost.amount)+' '+r.cost.currency : '',r.notes].filter(Boolean).join(' · ');
     return `<button type="button" class="row log" data-do="edit:${r.id}">${badge(r.operation || r.kind)}
@@ -109,6 +111,20 @@ function trend(sessions) {
   return plots ? `<p>Average by session · ${points[0].date} to ${points.at(-1).date} · ${bottom}–${bottom+span} mm scale</p><div class="plots">${plots}</div>` : '';
 }
 
+function seasonLabel(r) {
+  if (r.season.conflict) return 'Check odometer';
+  if (r.season.distance == null) return 'Season distance unknown';
+  return number(r.season.distance)+' '+r.odometerUnit+(r.season.reported ? ' reported' : ' this season');
+}
+
+function seasons(records) {
+  const rows = records.filter(r => r.season).map(r => [r.setName,
+    r.season.start ? dateLabel(r.season.start.date) : '—', dateLabel(r.date),
+    r.season.start ? mileage(r.season.start) || '—' : '—', mileage(r) || '—',seasonLabel(r)]);
+  return rows.length ? '<section class="panel"><h2>Distance between swaps</h2>'+
+    table(['Set removed','On','Off','Start','End','Distance'],rows)+'</section>' : '';
+}
+
 function tiresPage(model) {
   const sessions = model.records.filter(r => r.setName === model.set);
   const measurements = sessions.flatMap(r => tires.flatMap((t,i) => {
@@ -116,9 +132,9 @@ function tiresPage(model) {
     return s.count ? [[dateLabel(r.date),mileage(r),t,depth(s.inner),depth(s.outer),depth(s.average),depth(s.min),
       s.average === null ? '—' : depth(s.outer - s.inner),s.count+'/8']] : [];
   }));
-  return `<div class="grid">${diagram(model)}${wear(model)}</div>
+  return `<div class="grid">${diagram(model)}${wear(model)}</div>${seasons(sessions)}
     ${measurements.length ? '<section class="panel"><h2>Wear history · mm</h2>'+trend(sessions)+table(['Date','Odometer','Tire','Inner','Outer','Average','Minimum','Out − in','Points'],measurements)+'</section>' : ''}
-    <section class="panel"><h2>${esc(model.set)} log</h2>${logRows(sessions)}</section>`;
+    <section class="panel"><h2>${esc(model.set)} log</h2>${logRows(model.records.filter(r => r.setName === model.set || r.incomingSet === model.set))}</section>`;
 }
 
 function insights({records,car,odo}) {
@@ -141,10 +157,11 @@ function insights({records,car,odo}) {
     ${fuel.intervals.length ? '<p>Average <strong>'+depth(fuel.average)+' L/100 km</strong> across recorded intervals</p>'+
     table(['Full tank','Distance (km)','Fuel (L)','L/100 km'],fuel.intervals.map(r => [dateLabel(r.date),number(r.km),number(r.litres),depth(r.rate)])) :
     '<p>Log two full tanks with odometer readings and every fill in between to see L/100 km.</p>'}</section>
+  ${seasons(records)}
   <section class="panel"><div class="heading"><h2>Tire sets</h2><a href="#tires">Wear history</a></div>
     ${table(['Set','Last session','Distance tracked'],setNames(records).map(set => {
       const {distance} = tireUsage(records,set,car.odometerUnit);
-      const last = records.find(r => r.setName === set);
+      const last = placement(records,set);
       return [set,last ? dateLabel(last.date) : '—',distance == null ? '—' : number(distance)+' '+car.odometerUnit];
     }))}</section>`;
 }

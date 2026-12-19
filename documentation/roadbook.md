@@ -15,3 +15,11 @@ The driver should be able to record a rotation and up to 32 gauge values in one 
 | Transfer, Settings, notice, alert | Explain where data lives at export time, expose merge choices and recovery, keep a failed form open and announce success only after commit. | Move a backup without duplicating history. | Round trip between contexts, migration and invalid backup tests. |
 
 The local palette pairs evergreen actions with a light surface, reverses text and backgrounds in dark mode and reserves red for errors and deletion. Larger corners distinguish grouped surfaces from the controls inside them. The main page omits account controls, a setup wizard, empty graphs, threshold guesses and generated mileage. No physical phone or assistive technology audit is implied by browser emulation.
+## Seasonal changes
+
+| Source | Purpose | User intent | Verification |
+| --- | --- | --- | --- |
+| Tire swap, Taking off, Putting on | Keep one date and one odometer for the change. Name the measured set again directly on the gauge. | Attribute all readings and season distance to the tires just removed. | Browser journey saves different readings on both sets with a rotation between swaps. |
+| Season output, Distance between swaps | Show the start date and odometer while entering the end reading. Allow a distance from notes when the odometers are incomplete. | Reconcile old sheets and compare seasons without counting storage. | Unit cases cover gaps, missing mileage, decreasing mileage, different sets and intermediate work. |
+| Off, On, Next install, Positions unknown | Separate observed positions from future plans. Keep selectors behind summaries so the measurement grid comes first. | Use the saved rotation next season and record incomplete history without guessing. | Transfer and reload, reversal of outgoing and incoming sets. |
+| Pattern buttons, remount confirmation | Offer rear cross for Summer and same-side changes for Winter. Treat a remount plan separately from confirmation at installation. | Avoid accidental left/right swaps when changing a letter. | Tests cover all four summer layouts, a blocked winter change and a confirmed remount. |

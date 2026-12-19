@@ -1,5 +1,7 @@
+import { changesSides, directional, lastOnCar, ordered } from './garage.js?v=cfe7877c96bb';
+
 export const FORMAT = 'car-maintenance-tracker';
-export const SCHEMA_VERSION = 6;
+export const SCHEMA_VERSION = 7;
 export const FUEL_UNITS = ['L', 'US gal', 'Imp gal'];
 
 export class ValidationError extends Error {
@@ -186,15 +188,36 @@ function validateGap(record) {
 function validateTires(record, collection, version = SCHEMA_VERSION) {
   requireValue(version >= 6, 'Tire sessions need version 6.');
   const { setName, operation, before, after, readings, ...event } = record;
-  validateEvent(event, collection, version);
   text(setName, 'setName', 60, true);
+  if (version >= 7 && Object.hasOwn(event,'remount')) {
+    requireValue(typeof event.remount === 'boolean', 'Confirm whether the directional tires were remounted.');
+    delete event.remount;
+  }
+  const swap = operation === 'swap';
+  if (swap) {
+    requireValue(version >= 7, 'Seasonal swaps need version 7.');
+    text(event.incomingSet,'incomingSet',60,true);
+    requireValue(event.incomingSet === event.incomingSet.trim() && event.incomingSet.toLowerCase() !== setName?.toLowerCase(),
+      'Choose a different set to put on the car.');
+    requireValue(event.seasonDistance === null || (Number.isFinite(event.seasonDistance) && event.seasonDistance >= 0),
+      'Enter a nonnegative season distance, or leave it blank.');
+    requireValue(Object.hasOwn(event,'installed'), 'Missing incoming tire positions.');
+    delete event.incomingSet;
+    delete event.installed;
+    delete event.seasonDistance;
+  }
+  validateEvent(event, collection, version);
   requireValue(setName === setName.trim(), 'Remove spaces around the tire set name.');
-  requireValue(['measure', 'rotate', 'install', 'remove'].includes(operation), 'Choose a tire activity.');
-  for (const layout of [before, after]) {
+  requireValue(['measure', 'rotate', 'install', 'remove','swap'].includes(operation), 'Choose a tire activity.');
+  for (const layout of (swap ? [before, after, record.installed] : [before, after])) {
+    if (swap && layout === null) continue;
     requireValue(typeof layout === 'string' && [...layout].sort().join('') === 'ABCD', 'Assign each tire exactly once.');
   }
   requireValue(operation !== 'rotate' || before !== after, 'Move at least two tires to log a rotation.');
-  requireValue(['remove', 'rotate'].includes(operation) || before === after, 'Only rotations and removal plans have two layouts.');
+  if (directional(setName) && changesSides(before,after) && record.remount !== undefined) {
+    requireValue(record.remount, 'Changing sides on winter tires requires remounting on the rims.');
+  }
+  requireValue(['remove', 'rotate','swap'].includes(operation) || before === after, 'Only rotations and removal plans have two layouts.');
   requireValue(Array.isArray(readings) && readings.length === 4 && readings.every(tire =>
     Array.isArray(tire) && tire.length === 8 && tire.every(n => n === null || (Number.isFinite(n) && n >= 0 && n <= 100))),
   'Enter tread depths from 0 to 100 mm or leave them blank.');
@@ -206,6 +229,18 @@ const recordValidators = new Map([
   ...['odometer', 'observation', 'fueling', 'oil-change', 'oil-life', 'oil-level', 'oil-top-up', 'tire-change', 'maintenance'].map(kind => [kind, validateEvent]),
   ['gap', validateGap],
 ]);
+
+// Validate new movements against the last actual positions, including
+// installs that follow a plan. Historical imports may predate this field.
+function checkRemount(collection,record) {
+  if (record.kind !== 'tires' || record.remount) return;
+  const past = ordered(collection.records.filter(r => r.id !== record.id && r.vehicleId === record.vehicleId &&
+    (r.date < record.date || (r.date === record.date && r.createdAt <= record.createdAt))));
+  const outgoing = directional(record.setName) && (changesSides(record.before,record.after) ||
+    changesSides(lastOnCar(past,record.setName),record.before));
+  const incoming = directional(record.incomingSet) && changesSides(lastOnCar(past,record.incomingSet),record.installed);
+  requireValue(!outgoing && !incoming, 'Confirm remounting before changing sides on winter tires.');
+}
 const versionTwoKinds = ['odometer', 'observation', 'gap'];
 
 export function validateCollection(collection) {
@@ -260,7 +295,7 @@ function validateVersion(collection, version) {
 }
 
 export function migrateCollection(collection) {
-  if ([1, 2, 3, 4, 5].includes(collection?.schemaVersion)) {
+  if ([1, 2, 3, 4, 5, 6].includes(collection?.schemaVersion)) {
     validateVersion(collection, collection.schemaVersion);
     const migrated = structuredClone(collection);
     migrated.schemaVersion = SCHEMA_VERSION;
@@ -345,6 +380,7 @@ export function saveSession(collection, defaults, entries) {
       const validate = recordValidators.get(record.kind);
       requireValue(Boolean(validate), 'Choose a supported record kind.', 'kind');
       validate(record, collection);
+      checkRemount(next,record);
     } catch (error) { error.entryIndex = index; throw error; }
     next.records.push(record);
     recordIds.push(record.id);
@@ -365,7 +401,9 @@ export function updateRecord(collection, recordId, changes) {
   requireValue(changes !== null && typeof changes === 'object' && Object.keys(changes).every(key => !immutable.includes(key)), 'Record identity, kind, and edit metadata cannot be replaced.');
   const next = structuredClone(collection);
   next.records[next.records.findIndex(record => record.id === recordId)] = { ...previous, ...changes, updatedAt: new Date().toISOString() };
-  return validateCollection(next);
+  validateCollection(next);
+  checkRemount(next,next.records.find(record => record.id === recordId));
+  return next;
 }
 
 export function removeRecord(collection, recordId) {

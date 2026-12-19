@@ -59,3 +59,28 @@ test('fuel totals use weighted distance, include partial fills and break on miss
   entries[1].tankStatus = 'unknown';
   assert.equal(economy(entries).average,null);
 });
+import {changesSides,rotationPlan,season,withSeasons} from '../docs/garage.js';
+
+test('summer rear cross follows the paper sequence, directional winters stay on the same side',()=>{
+  const sequence = ['ABCD','DCAB','BADC','CDBA','ABCD'];
+  for (let i=1; i<sequence.length; i++) {
+    assert.equal(rotationPlan('Summer', sequence[i-1]),sequence[i]);
+    assert.equal(changesSides(sequence[i-1],rotationPlan('Winter',sequence[i-1])),false);
+  }
+  const cross = {...install,operation:'rotate',setName:'Winter',after:'DCAB',remount:false};
+  assert.throws(()=>saveSession(car.collection,defaults,[cross]),/remount/);
+  const {collection} = saveSession(car.collection,defaults,[{...cross,remount:true}]);
+  assert.deepEqual(deserialize(serialize(collection)),collection);
+});
+
+test('swap distances close at the next swap and never bridge a missing reading or another set',()=>{
+  const first = {...install,operation:'swap',incomingSet:'Winter',odometerUnit:'km',odometer:100};
+  const last = {...first,setName:'Winter',incomingSet:'Summer',odometer:5000};
+  const mid = {...install,operation:'rotate',odometer:1300};
+  assert.equal(withSeasons([last,mid,first])[0].season.distance,4900);
+  assert.equal(season([{...first,odometer:null},first], last).distance,null);
+  assert.equal(season([{...first,odometer:null}], {...last,seasonDistance:4400}).distance,4400);
+  assert.equal(season([first], {...last,setName:'Summer'}).distance,null);
+  assert.equal(season([first], {...last,odometer:90}).conflict,true);
+  assert.equal(season([{kind:'gap',historyType:'tires'},first],last).distance,null);
+});

@@ -6,8 +6,9 @@
 
 * Start with **My car** or tap the name to personalize it. The first entry saves the vehicle. Set distance and fuel units before entering a reading. Costs default to CAD.
 * **Measure tread** opens the paper grid for tires A through D. Each tire has four points in V, F, O, R order with inner and outer columns in millimetres. Tap a letter or press Enter to advance. Blank points remain unknown. Edit a saved session in History to finish it.
-* **Rotate tires** shows the previous layout. Check the starting positions, then swap letters or use a pattern. Open Tread depth to measure in the same entry. Letters follow the tires through each move.
-* In **Tires**, select a set and choose **Remove tires** to store its current positions and the next planned layout. **Install tires** records the incoming set, replacing any mounted set. Use a unique new set name for replacement tires. A measurement on its own records the current mounted positions. For tires being stored, record readings with removal.
+* **Tire swap** takes one date and odometer reading. Confirm the set coming off and the set going on. Measure the outgoing tires, check the incoming layout and save the next planned positions. The app calculates seasonal distance from the previous swap. When a boundary reading is missing, enter the distance from your notes or leave it unknown.
+* **Rotate tires** changes positions within a set. The summer shortcut crosses the rear tires to the front and moves the fronts straight back. The default Winter set and names containing the word “Winter” use same-side front-to-back moves. A side change requires explicit confirmation of remounting. A plan to remount still requires confirmation at installation.
+* For standalone changes use **Remove tires** or **Install tires**. Pick a unique new set name for replacement tires. A standalone measurement records the current mounted positions. For tires going into storage, record readings with the swap or removal.
 * **Quick log** handles oil, other work, fill-ups and swaps. Dates default to today. Enter actual odometer values when known. Open any row in History to edit or delete it.
 
 ## On a larger screen
@@ -22,7 +23,7 @@ Open the site online and look for **Ready offline** in Settings. Use the browser
 
 Choose **Transfer → Export backup** or share the JSON when available. Send it privately to the other device. There, open **Transfer**, choose the file and review the merge. Matching IDs are deduplicated. Different versions require a choice. A pre-import recovery copy is available until the next import. Import before creating a separate vehicle on the second device, as matching names alone do not link vehicles.
 
-Schema 6 reads versions 1–5 and preserves records and IDs. Older clients cannot read a version 6 backup. The default log has no sample history.
+Schema 7 reads versions 1–6 and preserves records and IDs. Older clients cannot read a version 7 backup. The default log has no sample history.
 
 ## Development
 

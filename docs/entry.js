@@ -1,5 +1,5 @@
-import { tires, corners, points, names, operations, stats, latestReadings, setNames, tireUsage } from './garage.js?v=f1e7593636be';
-import { button, esc, options, field, select, today, depth } from './ui.js?v=f1e7593636be';
+import { tires, corners, points, names, operations, stats, latestReadings, setNames, tireUsage, season, placement, directional, rotationPlan, changesSides, lastOnCar } from './garage.js?v=cfe7877c96bb';
+import { button, esc, field, select, today, depth, number, dateLabel } from './ui.js?v=cfe7877c96bb';
 
 const numeric = 'type="number" min="0" step="any" inputmode="decimal"';
 const value = raw => raw === '' ? null : Number(raw);
@@ -11,20 +11,40 @@ function layout(name, title, order) {
 
 function tireFields(operation, model, record) {
   const mounted = tireUsage(model.records,'',model.car.odometerUnit).mounted;
-  const swap = operation === 'install' && model.set === mounted;
-  const set = record?.setName ?? (swap ? setNames(model.records).find(name => name !== mounted) : model.set);
-  const last = model.records.find(r => r.setName === set)?.after ?? 'ABCD';
-  const order = record?.after ?? last;
-  return `<div class="pair">${select('operation','Activity',[['measure','Measure'],['rotate','Rotate'],['install','Install'],['remove','Remove']], operation)}
-      ${select('set',operation === 'install' ? 'Incoming set' : 'Tire set',[...setNames(model.records),['','+ New set']],set)}</div>
+  const swap = operation === 'swap';
+  const set = record?.setName ?? (swap ? mounted ?? model.set : model.set);
+  const sets = setNames(model.records);
+  const choices = [...sets,['','+ New set']];
+  const incoming = record?.incomingSet ?? sets.find(name => name !== set);
+  const prior = placement(model.records,set);
+  const last = prior?.after ?? 'ABCD';
+  const unknownOff = record ? record.before === null : prior?.after === null;
+  const unknownPlan = record ? record.after === null : unknownOff;
+  const unknownOn = record ? record.installed === null : placement(model.records,incoming)?.after === null;
+  const order = record?.after ?? (swap || operation === 'remove' ? rotationPlan(set,last) : last);
+  const unit = record?.odometerUnit ?? model.car.odometerUnit;
+  const unknown = (name,checked) => `<label class="unknown"><input type="checkbox" name="${name}" ${checked ? 'checked' : ''}>Positions unknown</label>`;
+  const selection = swap ? `<input type="hidden" name="operation" value="swap">
+    <div class="pair">${select('set','Taking off',choices,set)}${select('incoming','Putting on',choices,incoming)}</div>
+    <div id="newSet" hidden>${field('newSetName','New incoming set','','maxlength="60"')}</div>
+    <output id="distance" class="season"></output>
+    <details id="reported"><summary>Know the distance from your notes?</summary>
+      ${field('seasonDistance','Distance this season ('+unit+')',record?.seasonDistance,numeric)}
+    </details>` : `<div class="pair">${select('operation','Activity',[['measure','Measure'],['rotate','Rotate'],['install','Install'],['remove','Remove']], operation)}
+      ${select('set',operation === 'install' ? 'Incoming set' : 'Tire set',choices,set)}</div>`;
+  return `${selection}
     <div id="custom" hidden>${field('custom','Set name','','maxlength="60" placeholder="e.g. Summer 2027"')}</div>
     <div id="movement">
-      <details id="start"><summary>Before rotation</summary>${layout('before','Starting positions',record?.before ?? last)}</details>
-      <div class="patterns">${button('front','Front ↔ rear')}${button('cross','Diagonal')}${button('reset','Reset','','plain')}</div>
+      <details id="start"><summary>Before rotation</summary>${swap ? unknown('unknownBefore',unknownOff) : ''}${layout('before','Starting positions',record?.before ?? last)}</details>
+      <div class="patterns">${button('pattern','Cross rears to front','', 'tinted')}${button('front','Front ↔ rear')}${button('cross','Diagonal')}${button('reset','Reset','','plain')}</div>
       <details id="positions"><summary></summary>
+        ${swap ? unknown('unknownAfter',unknownPlan) : ''}
         ${layout('after','After rotation',order)}
         <small>Changing a letter swaps the two tires.</small>
       </details>
+      ${swap ? `<details id="install"><summary></summary>${unknown('unknownInstalled',unknownOn)}
+        ${layout('installed','Incoming positions',record?.installed ?? placement(model.records,incoming)?.after ?? 'ABCD')}</details>` : ''}
+      <label class="unknown" id="remount" hidden><input type="checkbox" name="remount" ${record?.remount ? 'checked' : ''}><span></span></label>
     </div>
     <details id="gauge" ${operation === 'measure' || record?.readings.flat().some(Number.isFinite) ? 'open' : ''}>
       <summary>Tread depth · mm</summary>
@@ -57,7 +77,7 @@ export function editor(key, model, r, initial) {
     field('cost','Cost ('+(r?.cost?.currency ?? 'CAD')+')',r?.cost?.amount,numeric+' placeholder="Optional"')+'</div>';
   body += '<label>Notes<textarea name="notes" rows="2" maxlength="5000" placeholder="Optional">'+esc(r?.notes)+'</textarea></label>';
   return {
-    title: (r ? 'Edit ' : '') + (tire ? 'Tire session' : names[key]),
+    title: (r ? 'Edit ' : '') + (tire && key !== 'swap' ? 'Tire session' : names[key]),
     body, init(form) { if (tire) setupGauge(form,model,r,initial); },
     read(form) {
       const f = Object.fromEntries(new FormData(form));
@@ -68,9 +88,14 @@ export function editor(key, model, r, initial) {
       if (tire) {
         const order = name => corners.map((_,i) => f[name+i]).join('');
         const after = order('after');
-        Object.assign(data,{setName:f.set || f.custom.trim(), operation:f.operation,
+        Object.assign(data,{setName:f.set || f.custom.trim(), operation:f.operation, remount:Boolean(f.remount),
           before:['rotate','remove'].includes(f.operation) ? order('before') : after, after,
           readings:tires.map((_,i) => Array.from({length:8},(_,j) => value(f['d'+i+j])))});
+        if (key === 'swap') Object.assign(data,{
+          before:f.unknownBefore ? null : order('before'), after:f.unknownAfter ? null : after,
+          incomingSet:f.incoming || f.newSetName.trim(), installed:f.unknownInstalled ? null : order('installed'),
+          seasonDistance:value(f.seasonDistance)
+        });
       }
       return r ? data : {kind,...data};
     }
@@ -81,9 +106,55 @@ function setupGauge(form,model,record,initial = 'A') {
   const find = selector => form.querySelector(selector);
   const inputs = [...form.querySelectorAll('.gauge input')];
   const controls = form.elements;
+  const swap = controls.operation.value === 'swap';
+  const unit = record?.odometerUnit ?? model.car.odometerUnit;
+  const previous = () => model.records.filter(r => r.id !== record?.id && (r.date < controls.date.value ||
+    (r.date === controls.date.value && (!record || r.createdAt <= record.createdAt))));
+  if (swap) {
+    find('#gauge').after(find('#movement'));
+    find('#positions').append(find('.patterns'));
+    find('#gauge').open = true;
+    find('#reported').open = record?.seasonDistance != null;
+  }
+  function showDistance() {
+    const end = {setName:controls.set.value || controls.custom.value.trim(),odometer:value(controls.odometer.value),
+      odometerUnit:unit,seasonDistance:value(controls.seasonDistance.value)};
+    const {start,distance,conflict,reported} = season(previous(),end);
+    const source = start ? 'Since '+dateLabel(start.date)+(start.odometer != null ? ' · '+number(start.odometer)+' '+start.odometerUnit : '') : 'No starting swap recorded';
+    find('#distance').textContent = conflict ? 'Odometer is below the previous swap reading.' :
+      (distance == null ? source : number(distance)+' '+unit+' this season · '+(reported ? 'from notes' : source));
+    find('#reported').hidden = distance != null && !reported && end.seasonDistance == null;
+    find('#gauge summary').textContent = (end.setName || 'Outgoing')+' tread depth · mm';
+  }
   const group = name => [...form.querySelectorAll('#'+name+' select')];
   const assign = (name,order) => group(name).forEach((s,i) => { s.value = s.dataset.last = order[i]; });
   const order = name => group(name).map(s => s.value);
+  const outgoing = () => controls.set.value || controls.custom.value.trim();
+  function checkDirection() {
+    const set = outgoing();
+    const winter = directional(set);
+    const op = controls.operation.value;
+    const planning = ['remove','swap'].includes(op);
+    const before = controls.unknownBefore?.checked ? null : order('before').join('');
+    const after = controls.unknownAfter?.checked ? null : order('after').join('');
+    const last = lastOnCar(previous(),set);
+    const incoming = swap && (controls.incoming.value || controls.newSetName.value.trim());
+    const incomingChange = swap && directional(incoming) && !controls.unknownInstalled.checked &&
+      changesSides(lastOnCar(previous(),incoming),order('installed').join(''));
+    const moved = winter && (changesSides(last,planning || op === 'rotate' ? before : after) ||
+      (op === 'rotate' && changesSides(before,after)));
+    const planned = winter && planning && changesSides(before,after);
+    find('[data-do=pattern]').hidden = find('[data-do=cross]').hidden = winter;
+    find('[data-do=front]').className = winter ? 'tinted' : 'secondary';
+    const required = incomingChange || moved || planned;
+    find('#remount').hidden = !required;
+    controls.remount.required = required;
+    if (!required) controls.remount.checked = false;
+    find('#remount span').textContent = [
+      moved || incomingChange ? 'I remounted the winter tires on their rims to change sides.' : '',
+      planned ? 'I will remount the winter tires before changing sides.' : ''
+    ].join(' ').trim();
+  }
   function show(letter) {
     tires.forEach(t => {
       find('#tab-'+t).hidden = t !== letter;
@@ -103,6 +174,11 @@ function setupGauge(form,model,record,initial = 'A') {
   }
   function configure() {
     const op = controls.operation.value;
+    if (swap) {
+      find('#after legend').textContent = 'Plan for next installation';
+      describe();
+      return;
+    }
     find('#start').hidden = find('.patterns').hidden = !['rotate','remove'].includes(op);
     controls.set.parentElement.firstChild.textContent = op === 'install' ? 'Incoming set' : 'Tire set';
     find('#after legend').textContent = ({measure:'Current positions',install:'Installed positions',remove:'Plan for next installation',rotate:'After rotation'})[op];
@@ -111,39 +187,87 @@ function setupGauge(form,model,record,initial = 'A') {
     if (op === 'measure') find('#gauge').open = true;
   }
   function describe() {
+    checkDirection();
+    if (swap) {
+      for (const [groupName,selector,label] of [['before','#start','Off'],['installed','#install','On'],['after','#positions','Next install']]) {
+        const unknown = controls['unknown'+groupName[0].toUpperCase()+groupName.slice(1)].checked;
+        find('#'+groupName).hidden = unknown;
+        const [a,b,c,d] = order(groupName);
+        const set = groupName === 'installed' ? controls.incoming.value : controls.set.value;
+        find(selector+' summary').textContent = label+' · '+set+(unknown ? ' · Unknown' : ' · '+a+b+' / '+c+d);
+      }
+      return;
+    }
     const [fl,fr,rl,rr] = order('before');
     find('#start summary').textContent = (controls.operation.value === 'remove' ? 'Removed' : 'Before')+' · Front '+fl+' '+fr+' · Rear '+rl+' '+rr;
     const [a,b,c,d] = order('after');
     find('#positions summary').textContent = (controls.operation.value === 'remove' ? 'Next install · ' : '')+'Front '+a+' '+b+'   ·   Rear '+c+' '+d;
   }
   function defaults(reset) {
-    const set = controls.set.value;
-    find('#custom').hidden = !!set;
-    controls.custom.required = !set;
-    const past = model.records.filter(r => r.id !== record?.id && r.date <= controls.date.value);
+    const set = outgoing();
+    find('#custom').hidden = !!controls.set.value;
+    controls.custom.required = !controls.set.value;
+    const past = previous();
     const latest = latestReadings(past,set).flat();
     inputs.forEach((el,i) => { el.placeholder = latest[i] == null ? '—' : String(latest[i]); });
     if (reset) {
-      const last = past.find(r => r.setName === set)?.after ?? 'ABCD';
+      const position = placement(past,set);
+      if (swap) controls.unknownBefore.checked = controls.unknownAfter.checked = position?.after === null;
+      const last = position?.after ?? 'ABCD';
       assign('before',last);
-      assign('after',last);
+      assign('after',swap || controls.operation.value === 'remove' ? rotationPlan(set,last) : last);
     }
   }
-  for (const name of ['before','after']) {
+  for (const name of (swap ? ['before','after','installed'] : ['before','after'])) {
     assign(name,order(name));
     for (const control of group(name)) control.onchange = () => {
       const other = group(name).find(el => el !== control && el.value === control.value);
       other.value = other.dataset.last = control.dataset.last;
       control.dataset.last = control.value;
-      if (name === 'before') assign('after',order('before'));
+      if (name === 'before') assign('after',swap || controls.operation.value === 'remove' ?
+        rotationPlan(outgoing(),order('before')) : order('before'));
       describe();
     };
   }
   controls.operation.onchange = configure;
-  controls.set.onchange = () => { defaults(true); describe(); };
+  controls.custom.oninput = () => { if (!record && !find('#movement').dataset.touched) defaults(true); describe(); };
+  function incomingChanged(reset) {
+    const set = controls.incoming.value;
+    find('#newSet').hidden = !!set;
+    controls.newSetName.required = !set;
+    if (reset) {
+      const last = placement(previous(),set);
+      controls.unknownInstalled.checked = last?.after === null;
+      assign('installed',last?.after ?? 'ABCD');
+    }
+    describe();
+  }
+  if (swap) {
+    controls.newSetName.oninput = describe;
+    controls.incoming.onchange = () => incomingChanged(true);
+    for (const box of form.querySelectorAll('.unknown input')) box.onchange = describe;
+    controls.unknownBefore.onchange = () => {
+      controls.unknownAfter.checked = controls.unknownBefore.checked;
+      if (!controls.unknownBefore.checked) assign('after',rotationPlan(outgoing(),order('before')));
+      describe();
+    };
+    form.addEventListener('input',showDistance);
+    incomingChanged(false);
+    showDistance();
+  }
+  controls.set.onchange = () => {
+    if (swap && controls.set.value === controls.incoming.value) {
+      controls.incoming.value = setNames(model.records).find(name => name !== controls.set.value);
+      incomingChanged(true);
+    }
+    defaults(true);
+    describe();
+  };
   controls.date.onchange = () => {
     // Re-evaluate the historical starting layout only while untouched.
-    defaults(!record && !find('#movement').dataset.touched);
+    const reset = !record && !find('#movement').dataset.touched;
+    defaults(reset);
+    if (swap) { incomingChanged(reset); showDistance(); }
     describe();
   };
   find('#movement').onchange = () => { find('#movement').dataset.touched = 'true'; };
@@ -151,9 +275,10 @@ function setupGauge(form,model,record,initial = 'A') {
     const command = e.target.closest('[data-do]')?.dataset.do;
     if (command?.startsWith('tab:')) show(command.slice(-1));
     const [a,b,c,d] = order('before');
-    if (['front','cross','reset'].includes(command)) {
+    if (['front','cross','reset','pattern'].includes(command)) {
       find('#movement').dataset.touched = 'true';
-      assign('after',command === 'front' ? [c,d,a,b] : command === 'cross' ? [d,c,b,a] : [a,b,c,d]);
+      assign('after',command === 'pattern' ? rotationPlan(outgoing(),[a,b,c,d]) :
+        command === 'front' ? [c,d,a,b] : command === 'cross' ? [d,c,b,a] : [a,b,c,d]);
       describe();
       form.dispatchEvent(new Event('input',{bubbles:true}));
     }

@@ -1,9 +1,9 @@
-import { createLocalStorage, serialize, deserialize, previewMerge, applyMerge } from './storage.js?v=f1e7593636be';
-import { createCollection, saveVehicle, saveSession, updateRecord, removeRecord } from './history.js?v=f1e7593636be';
-import { ordered, names, tireUsage } from './garage.js?v=f1e7593636be';
-import { esc, icon, field, select, button, today } from './ui.js?v=f1e7593636be';
-import { view, actions, pages, logRows } from './views.js?v=f1e7593636be';
-import { editor } from './entry.js?v=f1e7593636be';
+import { createLocalStorage, serialize, deserialize, previewMerge, applyMerge } from './storage.js?v=cfe7877c96bb';
+import { createCollection, saveVehicle, saveSession, updateRecord, removeRecord } from './history.js?v=cfe7877c96bb';
+import { ordered, names, tireUsage, withSeasons } from './garage.js?v=cfe7877c96bb';
+import { esc, icon, field, select, button, today } from './ui.js?v=cfe7877c96bb';
+import { view, actions, pages, logRows } from './views.js?v=cfe7877c96bb';
+import { editor } from './entry.js?v=cfe7877c96bb';
 
 const db = createLocalStorage();
 const main = document.querySelector('main');
@@ -58,7 +58,7 @@ function dialog(title, html, submit, label = 'Save entry', extra = '') {
 function render() {
   const {collection,selectedVehicleId} = snapshot;
   const car = collection.vehicles.find(v => v.id === selectedVehicleId) || collection.vehicles[0];
-  const records = ordered(collection.records.filter(r => r.vehicleId === car.id));
+  const records = withSeasons(ordered(collection.records.filter(r => r.vehicleId === car.id)));
   const odo = records.find(r => r.odometer != null);
   const set = selectedSet ?? tireUsage(records, '', car.odometerUnit).mounted ?? records.find(r => r.setName)?.setName ?? 'Summer';
   model = {car,records,odo,set};
@@ -79,7 +79,7 @@ function render() {
   if (filter) filter.onchange = search.oninput = () => {
     const match = records.filter(r => (!filter.value || r.kind.startsWith(filter.value) ||
       (filter.value === 'tires' && r.kind === 'tire-change')) &&
-      [names[r.operation || r.kind],r.date,r.notes,r.setName,r.action,r.partUsed,r.odometer].join(' ').toLowerCase().includes(search.value.toLowerCase()));
+      [names[r.operation || r.kind],r.date,r.notes,r.setName,r.incomingSet,r.action,r.partUsed,r.odometer].join(' ').toLowerCase().includes(search.value.toLowerCase()));
     main.querySelector('#rows').innerHTML = logRows(match);
   };
 }
@@ -235,4 +235,4 @@ window.addEventListener('pageshow',e => { if (e.persisted && !modal.open) run(op
 open().catch(error => {
   main.innerHTML = '<p role="alert">Could not open this device’s log. '+esc(error.message)+'</p><a href="./">Try again</a>';
 });
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=f1e7593636be',{updateViaCache:'none'}).catch(() => notify('Offline setup failed. Reopen online to retry.'));
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=cfe7877c96bb',{updateViaCache:'none'}).catch(() => notify('Offline setup failed. Reopen online to retry.'));

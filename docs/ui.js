@@ -25,7 +25,7 @@ export function icon(key) {
   return `<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">${paths[key] || paths.maintenance}</svg>`;
 }
 export function badge(key) {
-  const type = ['install','remove','tire-change'].includes(key) ? 'tires' : key.startsWith('oil-') ? 'oil-change' : key;
+  const type = ['install','remove','tire-change','swap'].includes(key) ? 'tires' : key.startsWith('oil-') ? 'oil-change' : key;
   return `<span class="badge ${type}">${icon(type)}</span>`;
 }
 export function esc(value) {
