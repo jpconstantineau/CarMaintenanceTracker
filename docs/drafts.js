@@ -1,4 +1,4 @@
-import { operations, tires } from './garage.js?v=a1c1434f9466';
+import { operations, tires } from './garage.js?v=34d452b14b33';
 
 // A short synchronous write on each edit survives phone suspension without
 // waiting for an unload handler. Only submitted records go into IndexedDB.

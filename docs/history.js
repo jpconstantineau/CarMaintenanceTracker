@@ -1,4 +1,4 @@
-import { changesSides, directional, lastOnCar, ordered } from './garage.js?v=a1c1434f9466';
+import { changesSides, directional, lastOnCar, ordered } from './garage.js?v=34d452b14b33';
 
 export const FORMAT = 'car-maintenance-tracker';
 export const SCHEMA_VERSION = 7;

@@ -1,5 +1,7 @@
-import { tires, corners, points, names, operations, stats, latestReadings, setNames, tireUsage, season, placement, directional, rotationPlan, changesSides, lastOnCar } from './garage.js?v=a1c1434f9466';
-import { button, esc, field, select, today, depth, number, dateLabel } from './ui.js?v=a1c1434f9466';
+import { tires, corners, points, names, operations, stats, latestReadings, setNames, tireUsage, season, placement, directional, rotationPlan, changesSides, lastOnCar } from './garage.js?v=34d452b14b33';
+import { button, esc, field, select, today, depth, number, dateLabel } from './ui.js?v=34d452b14b33';
+
+import { treadWarning } from './forecast.js?v=34d452b14b33';
 
 const numeric = 'type="number" min="0" step="any" inputmode="decimal"';
 // Text + a decimal keypad preserves unfinished readings such as "6." across
@@ -57,6 +59,7 @@ function tireFields(operation, model, record) {
           `<input name="d${i}${2*j+k}" aria-label="${t} ${p} ${side}" value="${esc(record?.readings[i][2*j+k])}" inputmode="decimal" pattern="(?:[0-9]+(?:[.,][0-9]*)?|[.,][0-9]+)" title="Enter a depth in mm" enterkeyhint="next">`).join('')).join('')}
         <span>Avg</span><output></output><output></output>
       </div><div class="heading"><small class="progress"></small>${i < 3 ? button('tab:'+tires[i+1],'Next tire · '+tires[i+1],'','plain') : ''}</div></div>`).join('')}
+      <small id="tread-warning" class="danger" role="status"></small>
       <small>Faint numbers show the previous readings. Leave unknown points blank.</small>
     </details>`;
 }
@@ -164,8 +167,13 @@ function setupGauge(form,model,record,initial = 'A') {
     });
   }
   function totals() {
+    let minimum = Infinity, letter;
     tires.forEach((t,i) => {
       const s = stats(inputs.slice(i*8,i*8+8).map(el => value(el.value)));
+      if (s.min !== null && s.min < minimum) {
+        minimum = s.min;
+        letter = t;
+      }
       const tab = find('#tab-'+t);
       const [inner,outer] = tab.querySelectorAll('output');
       inner.textContent = depth(s.inner);
@@ -173,6 +181,9 @@ function setupGauge(form,model,record,initial = 'A') {
       tab.querySelector('.progress').textContent = s.count+'/8 points' + (s.count === 8 ? ' · '+depth(s.average)+' mm' : '');
       find('[data-do="tab:'+t+'"]').classList.toggle('complete',s.count === 8);
     });
+    const warning = treadWarning(outgoing(),minimum);
+    const message = warning ? 'Tire '+letter+' · '+depth(minimum)+' mm. '+warning : '';
+    if (find('#tread-warning').textContent !== message) find('#tread-warning').textContent = message;
   }
   function configure() {
     const op = controls.operation.value;

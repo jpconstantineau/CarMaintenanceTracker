@@ -15,6 +15,8 @@
 
 ## On a larger screen
 
+**Tires → Tread outlook** estimates distance in miles and kilometres to 3.2 mm for summer or 4.0 mm for sets named with the word Winter. A 4.8 mm winter starting margin and the 1.6 mm Saskatchewan inspection floor are shown separately. Check the lowest reading and expand the calculation for each edge. An estimate requires comparable readings at distinct installed distances. Check actual tire condition before driving. Trends cannot guarantee safe mileage.
+
 Tires compares wear, including edge averages, minimum recorded depth and outer minus inner depth. Plots show complete averages in session order. Tracked distance counts known odometer spans while mounted, excluding storage. It can be lower than lifetime distance. Start a new set with a different name when replacing tires.
 
 Insights shows distance since service, oil intervals and measured L/100 km. Log each fill, including partials, between full tanks. A missing quantity or unknown tank state interrupts the calculation. For maintenance schedules, detailed oil reports, approximate dates, inspections, older records and replacement restores, open **Settings → Advanced tools**. Both interfaces use the same data.

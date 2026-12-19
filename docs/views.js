@@ -1,5 +1,6 @@
-import { corners, tires, names, latestReadings, stats, tireUsage, economy, setNames, placement } from './garage.js?v=a1c1434f9466';
-import { icon, badge, esc, dateLabel, options, number, depth, table, button } from './ui.js?v=a1c1434f9466';
+import { corners, tires, names, latestReadings, stats, tireUsage, economy, setNames, placement } from './garage.js?v=34d452b14b33';
+import { forecast, mile } from './forecast.js?v=34d452b14b33';
+import { icon, badge, esc, dateLabel, options, number, depth, table, button } from './ui.js?v=34d452b14b33';
 
 export const pages = {overview: 'Overview', tires: 'Tires', history: 'History', insights: 'Insights'};
 const quick = ['swap','oil-change','maintenance','fueling'];
@@ -14,7 +15,7 @@ export function actions(records, all = false) {
   }).join('');
 }
 
-function diagram({records, set, car}) {
+function diagram({records, set, car}, summary = '') {
   const session = placement(records,set);
   const {mounted, conflict} = tireUsage(records, set, car.odometerUnit);
   const latest = latestReadings(records, set);
@@ -26,7 +27,7 @@ function diagram({records, set, car}) {
     ${conflict ? '<p role="alert">Mileage decreased. Check your odometer entries in History.</p>' : ''}
     ${session ? `<small>${['remove','swap'].includes(session.operation) ? 'Next install' : mounted === set ? 'On car' : 'Last layout'} · ${dateLabel(session.date)}${session.after ? '' : ' · Positions unknown'}${session.season ? ' · '+seasonLabel(session) : ''}</small>` : ''}
     <div class="diagram">
-      <img src="./car.svg?v=a1c1434f9466" alt="Vehicle viewed from above, front at top">
+      <img src="./car.svg?v=34d452b14b33" alt="Vehicle viewed from above, front at top">
       ${corners.map((corner,i) => {
         if (session && !session.after) return `<div class="wheel"><b>?</b><span>${corner}</span></div>`;
         const letter = position[i], s = stats(latest[tires.indexOf(letter)]);
@@ -34,6 +35,7 @@ function diagram({records, set, car}) {
         <small>${s.average !== null ? depth(s.average)+' mm' : s.count ? s.count+'/8 readings' : '— mm'}</small></span></button>`;
       }).join('')}
     </div>
+    ${summary}
     <div class="pair">${button('new:measure','Measure tread','measure','tinted')}${button('new:rotate','Rotate tires','rotate','tinted')}</div>
   </section>`;
 }
@@ -53,13 +55,19 @@ export function logRows(records) {
 
 function overview(model) {
   const {car, records, odo} = model;
+  const f = forecast(records,model.set);
+  const {warning} = f;
+  const summary = !f.low ? '' : `<a class="tread-link" href="#tires"><span>
+    ${warning ? '<strong class="danger">'+warning+'</strong>' : f.remaining == null ? 'Tread limits' :
+      'Estimate to '+f.target.toFixed(1)+' mm · '+range(f.remaining)}
+    <small>Lowest recorded · ${lowLabel(f.low)}</small></span>${icon('next')}</a>`;
   return `<section class="hero">
     <div><h1><button data-do="vehicle">${esc(car.name)}${icon('down')}</button></h1>
       <button class="mileage" data-do="new:odometer">${icon('odometer')}${odo ? mileage(odo) : 'Add odometer reading'}${odo ? icon('edit') : ''}</button>
       ${button('log','Log entry','plus','primary')}
     </div>
   </section>
-  <div class="grid">${diagram(model)}
+  <div class="grid">${diagram(model,summary)}
     <section class="panel quick"><h2>Quick log</h2>${actions(records)}</section>
   </div>
   <section class="panel recent"><div class="heading"><h2>Recent activity</h2>${records.length ?
@@ -125,6 +133,55 @@ function seasons(records) {
     table(['Set removed','On','Off','Start','End','Distance'],rows)+'</section>' : '';
 }
 
+function range(km) {
+  const approx = n => n < 100 ? 'under 100' : number(Math.round(n/100)*100);
+  return approx(km/mile)+' mi ('+approx(km)+' km)';
+}
+
+const lowLabel = low => 'Tire '+low.tire+' '+low.side.toLowerCase()+' · '+depth(low.value)+' mm · '+dateLabel(low.date);
+
+function projection(f) {
+  if (f.remaining === 0) return '';
+  if (!f.complete) return `<p><strong>No set estimate yet.</strong> Measure all eight points on each tire at two or more distinct installed distances. Record the odometers at swaps or enter the season distance. Each edge needs a declining trend.</p>`;
+  const {tire,side,recent} = f.first;
+  return `<p><strong class="estimate">About ${range(f.remaining)}</strong> to ${f.target.toFixed(1)} mm from ${dateLabel(f.date)}</p>
+    <p>Tire ${tire}’s ${side.toLowerCase()} edge is projected to reach the target first. Its minimum went from ${depth(recent[0].y)} to ${depth(recent.at(-1).y)} mm over ${number(recent.at(-1).x-recent[0].x)} km.${f.limited ? ' At least one edge has only two comparable readings.' : ''}</p>`;
+}
+
+function treadPanel({records,set}) {
+  const f = forecast(records,set);
+  const {warning} = f;
+  const rows = f.trends.map(t => {
+    const points = t.recent;
+    return [t.tire+' · '+t.side, points.map(p => dateLabel(p.date)).join(' / ') || '—',
+      points.map(p => depth(p.y)).join(' → ') || '—',
+      points.length > 1 ? number(points.at(-1).x-points[0].x) : '—',
+      t.loss ? number(t.loss*1000) : '—',
+      f.observed ? 'Set due' : t.unfinished ? 'Incomplete' : t.flat ? 'No decline' : t.remaining === null ? 'Need history' : t.remaining === 0 ? 'Due' : range(t.remaining)];
+  });
+  return `<section class="panel forecast">
+    <h2>${esc(set)} · Tread outlook</h2>
+    ${warning ? '<strong class="danger">'+warning+'</strong>' : ''}
+    ${f.low ? '<p>Lowest recorded · '+lowLabel(f.low)+'</p>' : ''}
+    ${projection(f)}
+    <div class="limits">
+      ${f.winter ? '<div><b>4.8 mm · 6/32″</b><small>Winter starting margin</small></div><div><b>4.0 mm · 5/32″</b><small>Snow planning range · 4/32″–5/32″ (3.2–4.0 mm)</small></div>' :
+        '<div><b>3.2 mm · 4/32″</b><small>Summer replacement range · 3/32″–4/32″ (2.4–3.2 mm)</small></div>'}
+      <div><b>1.6 mm · 2/32″</b><small>Saskatchewan inspection minimum</small></div>
+    </div>
+    <p>${f.winter ? 'Avoid driving on snow with tread near 4 mm. ' : ''}No estimate guarantees safe mileage. Check all major grooves regularly and before installation. Exposed wear bars, damage or age can require earlier replacement.</p>
+    <details><summary>How the estimate works and sources</summary>
+      <p>Roadbook fits a line to the last two or three complete readings at distinct distances for each edge. Each reading is the shallowest of four points. The first projected edge to reach the seasonal target sets the estimate. The eight-point mean is shown for comparison.</p>
+      <p>Only driving on this set counts. The estimate assumes similar wear and subtracts logged driving since each reading.${f.reported ? ' This history includes a manually reported season distance.' : ''} A low spot counts even in a partial entry. Correct errors in History and give replacement sets new names.</p>
+      ${f.low ? table(['Tire','Sessions','Depth (mm)','Span (km)','Loss (mm/1,000 km)','To '+f.target.toFixed(1)+' mm'],rows) : ''}
+      <p>SGI rejects tread below 1.6 mm at any spot or exposed wear bars. Seasonal targets are planning choices, rounded to the nearest tenth of a millimetre. The winter starting margin is an extra buffer.</p>
+      <div class="sources"><a href="https://sgi.sk.ca/documents/37148/138034/Light%20Vehicle%20Manual.pdf/e8f491a3-55e4-f382-ee86-509fa083b013?t=1748989181070#page=71">SGI inspection manual (PDF)</a>
+      <a href="https://tc.canada.ca/en/road-transportation/stay-safe-when-driving/winter-driving/using-winter-tires">Transport Canada winter tires</a>
+      <a href="https://newsroom.aaa.com/2018/06/tread-lightly-worn-tires-drivers-risk/">AAA wet braking tests</a></div>
+    </details>
+  </section>`;
+}
+
 function tiresPage(model) {
   const sessions = model.records.filter(r => r.setName === model.set);
   const measurements = sessions.flatMap(r => tires.flatMap((t,i) => {
@@ -132,7 +189,7 @@ function tiresPage(model) {
     return s.count ? [[dateLabel(r.date),mileage(r),t,depth(s.inner),depth(s.outer),depth(s.average),depth(s.min),
       s.average === null ? '—' : depth(s.outer - s.inner),s.count+'/8']] : [];
   }));
-  return `<div class="grid">${diagram(model)}${wear(model)}</div>${seasons(sessions)}
+  return `<div class="grid">${diagram(model)}${wear(model)}</div>${treadPanel(model)}${seasons(sessions)}
     ${measurements.length ? '<section class="panel"><h2>Wear history · mm</h2>'+trend(sessions)+table(['Date','Odometer','Tire','Inner','Outer','Average','Minimum','Out − in','Points'],measurements)+'</section>' : ''}
     <section class="panel"><h2>${esc(model.set)} log</h2>${logRows(model.records.filter(r => r.setName === model.set || r.incomingSet === model.set))}</section>`;
 }

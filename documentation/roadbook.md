@@ -14,7 +14,15 @@ The driver should be able to record a rotation and up to 32 gauge values in one 
 | app.js, .filters, .empty, .log | Keep search and filtering in History. Hide blank details and state when nothing matches. | Find and correct a specific reading. | Edit, filter and reload journey. |
 | Transfer, Settings, notice, alert | Explain where data lives at export time, expose merge choices and recovery, keep a failed form open and announce success only after commit. | Move a backup without duplicating history. | Round trip between contexts, migration and invalid backup tests. |
 
-The local palette pairs evergreen actions with a light surface, reverses text and backgrounds in dark mode and reserves red for errors and deletion. Larger corners distinguish grouped surfaces from the controls inside them. The main page omits account controls, a setup wizard, empty graphs, threshold guesses and generated mileage. No physical phone or assistive technology audit is implied by browser emulation.
+The local palette pairs evergreen actions with a light surface, reverses text and backgrounds in dark mode and reserves red for warnings, errors and deletion. Larger corners distinguish grouped surfaces from controls. No physical phone or assistive technology audit is implied by browser emulation.
+
+## Tread outlook
+
+| Source | Purpose | User intent | Verification |
+| --- | --- | --- | --- |
+| .tread-link, .forecast, .limits | Pair dated low spots and warnings with seasonal targets. Wrap the limits on phones. | See the limiting tire and plan replacement in miles or kilometres. | Narrow browser import and seasonal switch tests. |
+| #tread-warning | Keep the lowest point across the four gauge tabs visible while editing. | Catch an error or a worn edge before putting the tires away. | Partial measurement and correction journey. |
+| forecast.js, details, .sources | Keep per-edge dates, wear rates and inspection references in a disclosure. | Audit the projection without losing track of a partial low reading or including storage mileage. | Installed-distance, threshold and sparse history tests. |
 ## Seasonal changes
 
 | Source | Purpose | User intent | Verification |

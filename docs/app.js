@@ -1,10 +1,10 @@
-import { createLocalStorage, serialize, deserialize, previewMerge, applyMerge } from './storage.js?v=a1c1434f9466';
-import { createCollection, saveVehicle, saveSession, updateRecord, removeRecord } from './history.js?v=a1c1434f9466';
-import { ordered, names, operations, tireUsage, withSeasons } from './garage.js?v=a1c1434f9466';
-import { tireDrafts, restoreFields, trackTireDraft } from './drafts.js?v=a1c1434f9466';
-import { esc, icon, field, select, button, today } from './ui.js?v=a1c1434f9466';
-import { view, actions, pages, logRows } from './views.js?v=a1c1434f9466';
-import { editor } from './entry.js?v=a1c1434f9466';
+import { createLocalStorage, serialize, deserialize, previewMerge, applyMerge } from './storage.js?v=34d452b14b33';
+import { createCollection, saveVehicle, saveSession, updateRecord, removeRecord } from './history.js?v=34d452b14b33';
+import { ordered, names, operations, tireUsage, withSeasons } from './garage.js?v=34d452b14b33';
+import { tireDrafts, restoreFields, trackTireDraft } from './drafts.js?v=34d452b14b33';
+import { esc, icon, field, select, button, today } from './ui.js?v=34d452b14b33';
+import { view, actions, pages, logRows } from './views.js?v=34d452b14b33';
+import { editor } from './entry.js?v=34d452b14b33';
 
 const db = createLocalStorage();
 const main = document.querySelector('main');
@@ -304,4 +304,4 @@ window.addEventListener('pageshow',e => { if (e.persisted && !modal.open) run(op
 open().catch(error => {
   main.innerHTML = '<p role="alert">Could not open this device’s log. '+esc(error.message)+'</p><a href="./">Try again</a>';
 });
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=a1c1434f9466',{updateViaCache:'none'}).catch(() => notify('Offline setup failed. Reopen online to retry.'));
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=34d452b14b33',{updateViaCache:'none'}).catch(() => notify('Offline setup failed. Reopen online to retry.'));

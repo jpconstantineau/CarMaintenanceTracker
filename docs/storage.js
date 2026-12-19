@@ -1,4 +1,4 @@
-import { validateCollection, migrateCollection } from './history.js?v=a1c1434f9466';
+import { validateCollection, migrateCollection } from './history.js?v=34d452b14b33';
 
 export const DATABASE_NAME = 'car-maintenance-tracker';
 const DATABASE_VERSION = 1;
