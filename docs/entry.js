@@ -1,8 +1,10 @@
-import { tires, corners, points, names, operations, stats, latestReadings, setNames, tireUsage, season, placement, directional, rotationPlan, changesSides, lastOnCar } from './garage.js?v=cfe7877c96bb';
-import { button, esc, field, select, today, depth, number, dateLabel } from './ui.js?v=cfe7877c96bb';
+import { tires, corners, points, names, operations, stats, latestReadings, setNames, tireUsage, season, placement, directional, rotationPlan, changesSides, lastOnCar } from './garage.js?v=a1c1434f9466';
+import { button, esc, field, select, today, depth, number, dateLabel } from './ui.js?v=a1c1434f9466';
 
 const numeric = 'type="number" min="0" step="any" inputmode="decimal"';
-const value = raw => raw === '' ? null : Number(raw);
+// Text + a decimal keypad preserves unfinished readings such as "6." across
+// a restart. Normalize the decimal separator for calculations and submission.
+const value = raw => raw === '' ? null : Number(raw.replace(',', '.'));
 
 function layout(name, title, order) {
   return `<fieldset class="placement" id="${name}"><legend>${title}</legend>
@@ -52,7 +54,7 @@ function tireFields(operation, model, record) {
       ${tires.map((t,i) => `<div id="tab-${t}" hidden><div class="gauge">
         <span>Point</span><span>Inner</span><span>Outer</span>
         ${points.map((p,j) => '<strong>'+p+'</strong>'+['Inner','Outer'].map((side,k) =>
-          `<input name="d${i}${2*j+k}" aria-label="${t} ${p} ${side}" value="${esc(record?.readings[i][2*j+k])}" ${numeric} max="100" enterkeyhint="next">`).join('')).join('')}
+          `<input name="d${i}${2*j+k}" aria-label="${t} ${p} ${side}" value="${esc(record?.readings[i][2*j+k])}" inputmode="decimal" pattern="(?:[0-9]+(?:[.,][0-9]*)?|[.,][0-9]+)" title="Enter a depth in mm" enterkeyhint="next">`).join('')).join('')}
         <span>Avg</span><output></output><output></output>
       </div><div class="heading"><small class="progress"></small>${i < 3 ? button('tab:'+tires[i+1],'Next tire · '+tires[i+1],'','plain') : ''}</div></div>`).join('')}
       <small>Faint numbers show the previous readings. Leave unknown points blank.</small>
@@ -285,6 +287,11 @@ function setupGauge(form,model,record,initial = 'A') {
   });
   form.addEventListener('input',totals);
   inputs.forEach((input,i) => {
+    function validateDepth() {
+      input.setCustomValidity(value(input.value) > 100 ? 'Enter a depth from 0 to 100 mm.' : '');
+    }
+    validateDepth();
+    input.addEventListener('input',validateDepth);
     input.oninvalid = () => {find('#gauge').open = true; show(tires[Math.floor(i/8)]);};
     input.onkeydown = e => {
       if (e.key !== 'Enter') return;

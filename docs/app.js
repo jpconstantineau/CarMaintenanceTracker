@@ -1,9 +1,10 @@
-import { createLocalStorage, serialize, deserialize, previewMerge, applyMerge } from './storage.js?v=cfe7877c96bb';
-import { createCollection, saveVehicle, saveSession, updateRecord, removeRecord } from './history.js?v=cfe7877c96bb';
-import { ordered, names, tireUsage, withSeasons } from './garage.js?v=cfe7877c96bb';
-import { esc, icon, field, select, button, today } from './ui.js?v=cfe7877c96bb';
-import { view, actions, pages, logRows } from './views.js?v=cfe7877c96bb';
-import { editor } from './entry.js?v=cfe7877c96bb';
+import { createLocalStorage, serialize, deserialize, previewMerge, applyMerge } from './storage.js?v=a1c1434f9466';
+import { createCollection, saveVehicle, saveSession, updateRecord, removeRecord } from './history.js?v=a1c1434f9466';
+import { ordered, names, operations, tireUsage, withSeasons } from './garage.js?v=a1c1434f9466';
+import { tireDrafts, restoreFields, trackTireDraft } from './drafts.js?v=a1c1434f9466';
+import { esc, icon, field, select, button, today } from './ui.js?v=a1c1434f9466';
+import { view, actions, pages, logRows } from './views.js?v=a1c1434f9466';
+import { editor } from './entry.js?v=a1c1434f9466';
 
 const db = createLocalStorage();
 const main = document.querySelector('main');
@@ -14,6 +15,7 @@ try { theme = localStorage.getItem(themeKey) || theme; } catch {}
 document.documentElement.dataset.theme = theme;
 
 let snapshot, model, selectedSet, busy = false, dirty = false, timer;
+let drafts, activeDraft, provisional;
 function notify(message) {
   const status = document.querySelector('#notice');
   status.textContent = message;
@@ -31,18 +33,25 @@ async function run(action) {
   busy = true;
   try { await action(); } catch (error) { fail(error); } finally { busy = false; }
 }
-function close() {
-  if (!busy && (!dirty || confirm('Discard your unsaved changes?'))) modal.close();
+function canClose() {
+  if (busy) return false;
+  if (activeDraft) {
+    if (!activeDraft.pause()) return false;
+    activeDraft = null;
+    showDraft();
+    return true;
+  }
+  return !dirty || confirm('Discard your unsaved changes?');
 }
-modal.oncancel = e => {
-  if (busy || (dirty && !confirm('Discard your unsaved changes?'))) e.preventDefault();
-};
+function close() { if (canClose()) modal.close(); }
+modal.oncancel = e => { if (!canClose()) e.preventDefault(); };
 modal.oninput = () => {
   if (modal.querySelector('[type=submit]')) dirty = true;
   modal.querySelector('[role=alert]').textContent = '';
 };
 function dialog(title, html, submit, label = 'Save entry', extra = '') {
   dirty = false;
+  activeDraft = null;
   modal.innerHTML = `<form><div class="heading"><h1 id="dialog-title">${esc(title)}</h1>
     <button class="plain" type="button" data-do="close" aria-label="Close">${icon('close')}</button></div>
     ${html}<div tabindex="-1" role="alert"></div>
@@ -53,6 +62,18 @@ function dialog(title, html, submit, label = 'Save entry', extra = '') {
   else (form.querySelector('[autofocus]') || form.querySelector('button')).focus();
   modal.scrollTop = 0;
   return form;
+}
+
+function showDraft() {
+  main.querySelector('.draft-bar')?.remove();
+  const draft = drafts.current;
+  if (!draft) return;
+  const {operation,set,custom,date} = draft.fields;
+  const description = [names[operation],set || custom,date?.replaceAll('-','‑')].filter(Boolean).join(' · ');
+  main.insertAdjacentHTML('afterbegin',`<aside class="draft-bar">
+    <div><strong>Unfinished tire ${draft.recordId ? 'edit' : 'entry'}</strong><small>${esc(description)}</small></div>
+    ${button('resume','Resume draft','','primary')}${button('discard','Discard','','danger')}
+  </aside>`);
 }
 
 function render() {
@@ -68,6 +89,7 @@ function render() {
   document.querySelector('.tools').innerHTML = `<button data-do="transfer" aria-label="Transfer">${icon('transfer')}<span>Transfer</span></button>
     <button data-do="settings" aria-label="Settings">${icon('settings')}</button>`;
   main.innerHTML = view(page,model);
+  showDraft();
   const setControl = main.querySelector('#set');
   if (setControl) setControl.onchange = () => {
     selectedSet = setControl.value;
@@ -87,12 +109,20 @@ function render() {
 async function persist(collection, selectedVehicleId = model.car.id, imported = false) {
   const next = {collection,selectedVehicleId,revision:snapshot.revision};
   const saved = imported ? await db.replace(next, snapshot) : await db.save(next);
+  let warning = '';
+  try {
+    if (activeDraft && drafts.current) drafts.store(null);
+    else if (provisional) drafts.attach(model.car.id);
+  } catch { warning = 'Entry saved. Check the remaining draft before using it.'; }
+  activeDraft = null;
+  provisional = false;
+  drafts = tireDrafts(selectedVehicleId);
   snapshot = {...next,...saved};
   modal.close();
   dirty = false;
   selectedSet = null;
   render();
-  notify(imported ? 'Data imported on this device' : 'Saved on this device');
+  notify(warning || (imported ? 'Data imported on this device' : 'Saved on this device'));
 }
 
 function vehicle(add = false) {
@@ -128,20 +158,54 @@ function settings() {
   });
 }
 
-function entry(key, record, initial) {
+function resume() {
+  const draft = drafts.current;
+  if (!draft) return;
+  const record = model.records.find(r => r.id === draft.recordId);
+  if (draft.recordId && (!record || record.updatedAt !== draft.updatedAt)) {
+    if (!confirm('The original record changed or was removed. Open the draft as a separate new entry?')) return;
+    return entry(draft.key, null, draft.tire, draft);
+  }
+  entry(draft.key,record,draft.tire,draft);
+}
+
+function discard() {
+  if (!confirm('Discard the unfinished tire draft? Saved history will stay unchanged.')) return;
+  drafts.store(null);
+  activeDraft = null;
+  dirty = false;
+  modal.close();
+  showDraft();
+  notify('Draft discarded');
+}
+
+function entry(key, record, initial, draft) {
+  const tire = Object.hasOwn(operations,key);
+  if (tire && drafts.current && !draft) {
+    if (drafts.current.recordId === record?.id && (record || drafts.current.fields.operation === key)) return resume();
+    return dialog('Unfinished tire entry','<p>Resume or discard your current draft before starting another tire entry.</p>'+
+      button('resume','Resume draft','','primary')+button('discard','Discard draft','','danger'));
+  }
   if (record && !['tires','oil-change','maintenance','fueling','odometer'].includes(record.kind)) {
     dialog(names[key],'<p>'+esc([record.date,record.endDate,record.odometer,record.odometerUnit,record.oilLife != null ? record.oilLife+'%' : '',record.oilLevel,
       record.oilLitres ? record.oilLitres+' L' : '',record.action,record.notes].filter(v => v != null && v !== '').join(' · '))+'</p><a class="secondary" href="./advanced.html">Edit in advanced tools</a>');
     return;
   }
-  const edit = editor(key,model,record,initial);
+  const unit = record?.odometerUnit ?? draft?.unit ?? model.car.odometerUnit;
+  const edit = editor(key,{...model,car:{...model.car,odometerUnit:unit}},record,initial);
   const form = dialog(edit.title,edit.body, f => {
     const data = edit.read(f);
     const updated = record ? updateRecord(snapshot.collection,record.id,data) :
       saveSession(snapshot.collection,{vehicleId:model.car.id},[data]).collection;
     return persist(updated);
   },record ? 'Save changes' : 'Save entry',record ? button('delete:'+record.id,'Delete','','danger') : '');
+  if (draft) restoreFields(form,draft);
   edit.init(form);
+  if (tire) {
+    form.querySelector('.footer').insertAdjacentHTML('afterbegin','<small class="draft-status" role="status"></small>');
+    form.querySelector('.footer').insertAdjacentHTML('beforebegin','<button hidden type="button" data-do="discard" class="danger">Discard draft</button>');
+    activeDraft = trackTireDraft(form,drafts,key,record,draft,unit);
+  }
 }
 
 function backup(collection) {
@@ -170,7 +234,7 @@ async function transfer() {
     event.target.value = '';
     if (file.size > 25000000) throw new Error('Choose a backup smaller than 25 MB.');
     const incoming = deserialize(await file.text());
-    const current = snapshot.revision === 0 ? createCollection() : snapshot.collection;
+    const current = snapshot.revision === 0 && !drafts.current ? createCollection() : snapshot.collection;
     const preview = previewMerge(current,incoming);
     const conflicts = preview.conflicts.map(({id,local,incoming:other,canCombine}) => {
       const version = obj => obj.deletedAt ? 'Deleted' : Object.entries(obj).filter(([k]) => !['id','vehicleId','itemId','createdAt','updatedAt'].includes(k))
@@ -195,6 +259,8 @@ document.addEventListener('click', event => {
   if (action === 'close') return close();
   run(async () => {
     switch(action) {
+      case 'resume': return resume();
+      case 'discard': return discard();
       case 'vehicle': return vehicle();
       case 'add': return vehicle(true);
       case 'settings': return settings();
@@ -220,11 +286,14 @@ document.addEventListener('click', event => {
 
 async function open() {
   snapshot = await db.load() ?? {collection:createCollection(),revision:0};
-  if (!snapshot.collection.vehicles.length) {
+  provisional = !snapshot.collection.vehicles.length;
+  if (provisional) {
     const {collection,vehicleId} = saveVehicle(snapshot.collection,{name:'My car',odometerUnit:'km'});
     snapshot = {...snapshot,collection,selectedVehicleId:vehicleId};
   }
+  drafts = tireDrafts(provisional ? 'first-car' : snapshot.selectedVehicleId ?? snapshot.collection.vehicles[0].id);
   render();
+  if (drafts.current && !drafts.current.paused) resume();
 }
 window.onhashchange = () => {
   if (!model) return;
@@ -235,4 +304,4 @@ window.addEventListener('pageshow',e => { if (e.persisted && !modal.open) run(op
 open().catch(error => {
   main.innerHTML = '<p role="alert">Could not open this device’s log. '+esc(error.message)+'</p><a href="./">Try again</a>';
 });
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=cfe7877c96bb',{updateViaCache:'none'}).catch(() => notify('Offline setup failed. Reopen online to retry.'));
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=a1c1434f9466',{updateViaCache:'none'}).catch(() => notify('Offline setup failed. Reopen online to retry.'));

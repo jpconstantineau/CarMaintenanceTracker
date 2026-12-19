@@ -1,6 +1,6 @@
 // The asset version and paths are generated alongside the module URLs.
-const version = 'cfe7877c96bb';
-const files = ["advanced.css?v=cfe7877c96bb","advanced.html","advanced.js?v=cfe7877c96bb","app.js?v=cfe7877c96bb","calculations.js?v=cfe7877c96bb","car.svg?v=cfe7877c96bb","entry.js?v=cfe7877c96bb","garage.js?v=cfe7877c96bb","history.js?v=cfe7877c96bb","icon-192.png","icon-512.png","index.html","interface.js?v=cfe7877c96bb","manifest.webmanifest","mark.svg","road.png?v=cfe7877c96bb","storage.js?v=cfe7877c96bb","styles.css?v=cfe7877c96bb","ui.js?v=cfe7877c96bb","views.js?v=cfe7877c96bb"];
+const version = 'a1c1434f9466';
+const files = ["advanced.css?v=a1c1434f9466","advanced.html","advanced.js?v=a1c1434f9466","app.js?v=a1c1434f9466","calculations.js?v=a1c1434f9466","car.svg?v=a1c1434f9466","drafts.js?v=a1c1434f9466","entry.js?v=a1c1434f9466","garage.js?v=a1c1434f9466","history.js?v=a1c1434f9466","icon-192.png","icon-512.png","index.html","interface.js?v=a1c1434f9466","manifest.webmanifest","mark.svg","road.png?v=a1c1434f9466","storage.js?v=a1c1434f9466","styles.css?v=a1c1434f9466","ui.js?v=a1c1434f9466","views.js?v=a1c1434f9466"];
 const prefix = 'roadbook-' + self.registration.scope + '-';
 const name = prefix + version;
 const urls = new Set(files.map(file => new URL(file, self.registration.scope).href));

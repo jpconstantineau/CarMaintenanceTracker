@@ -1,4 +1,4 @@
-import { getVehicle, listRecords, listItems, dateBounds } from './history.js?v=cfe7877c96bb';
+import { getVehicle, listRecords, listItems, dateBounds } from './history.js?v=a1c1434f9466';
 
 function distance(value, from, to) {
   if (from === to) return value;

@@ -1,6 +1,6 @@
-import { createCollection, getVehicle, saveVehicle, removeVehicle, getRecord, saveSession, updateRecord, removeRecord, listItems, saveItem, removeItem, COMMON_ITEMS, HISTORY_TYPES } from './history.js?v=cfe7877c96bb';
-import { summarizeVehicle, vehicleHistory, maintenanceSummary, oilSummary } from './calculations.js?v=cfe7877c96bb';
-import { serialize, deserialize, previewMerge, applyMerge } from './storage.js?v=cfe7877c96bb';
+import { createCollection, getVehicle, saveVehicle, removeVehicle, getRecord, saveSession, updateRecord, removeRecord, listItems, saveItem, removeItem, COMMON_ITEMS, HISTORY_TYPES } from './history.js?v=a1c1434f9466';
+import { summarizeVehicle, vehicleHistory, maintenanceSummary, oilSummary } from './calculations.js?v=a1c1434f9466';
+import { serialize, deserialize, previewMerge, applyMerge } from './storage.js?v=a1c1434f9466';
 
 const dateLabel = date => `${date}${date.length === 4 ? ' (year known)' : date.length === 7 ? ' (month known)' : ''}`;
 const mileageLabel = (value, unit) => value === null ? 'Mileage unknown' : `${new Intl.NumberFormat('en', { maximumFractionDigits: 3 }).format(value)} ${unit}`;

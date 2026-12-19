@@ -1,5 +1,5 @@
-import { corners, tires, names, latestReadings, stats, tireUsage, economy, setNames, placement } from './garage.js?v=cfe7877c96bb';
-import { icon, badge, esc, dateLabel, options, number, depth, table, button } from './ui.js?v=cfe7877c96bb';
+import { corners, tires, names, latestReadings, stats, tireUsage, economy, setNames, placement } from './garage.js?v=a1c1434f9466';
+import { icon, badge, esc, dateLabel, options, number, depth, table, button } from './ui.js?v=a1c1434f9466';
 
 export const pages = {overview: 'Overview', tires: 'Tires', history: 'History', insights: 'Insights'};
 const quick = ['swap','oil-change','maintenance','fueling'];
@@ -26,7 +26,7 @@ function diagram({records, set, car}) {
     ${conflict ? '<p role="alert">Mileage decreased. Check your odometer entries in History.</p>' : ''}
     ${session ? `<small>${['remove','swap'].includes(session.operation) ? 'Next install' : mounted === set ? 'On car' : 'Last layout'} · ${dateLabel(session.date)}${session.after ? '' : ' · Positions unknown'}${session.season ? ' · '+seasonLabel(session) : ''}</small>` : ''}
     <div class="diagram">
-      <img src="./car.svg?v=cfe7877c96bb" alt="Vehicle viewed from above, front at top">
+      <img src="./car.svg?v=a1c1434f9466" alt="Vehicle viewed from above, front at top">
       ${corners.map((corner,i) => {
         if (session && !session.after) return `<div class="wheel"><b>?</b><span>${corner}</span></div>`;
         const letter = position[i], s = stats(latest[tires.indexOf(letter)]);

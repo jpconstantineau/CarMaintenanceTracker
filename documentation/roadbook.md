@@ -23,3 +23,9 @@ The local palette pairs evergreen actions with a light surface, reverses text an
 | Season output, Distance between swaps | Show the start date and odometer while entering the end reading. Allow a distance from notes when the odometers are incomplete. | Reconcile old sheets and compare seasons without counting storage. | Unit cases cover gaps, missing mileage, decreasing mileage, different sets and intermediate work. |
 | Off, On, Next install, Positions unknown | Separate observed positions from future plans. Keep selectors behind summaries so the measurement grid comes first. | Use the saved rotation next season and record incomplete history without guessing. | Transfer and reload, reversal of outgoing and incoming sets. |
 | Pattern buttons, remount confirmation | Offer rear cross for Summer and same-side changes for Winter. Treat a remount plan separately from confirmation at installation. | Avoid accidental left/right swaps when changing a letter. | Tests cover all four summer layouts, a blocked winter change and a confirmed remount. |
+## Resume tire entry
+
+| Source | Purpose | User intent | Verification |
+| --- | --- | --- | --- |
+| drafts.js, .draft-status | A local snapshot records the raw grid, date, odometer and unit, notes, layouts, checkboxes, expanded sections, active tire and field after a change. Status in the sticky footer confirms success or explains a failed write. | Stop beside the car and come back to the same unfinished reading, even offline. | Restart and offline page-close journeys, unfinished decimal and storage failure tests. |
+| .draft-bar, Resume draft, Discard draft | One short row identifies the paused activity, set and date. It wraps on phones with 48px actions. Discard requires confirmation. | Close the form to use other features without adding incomplete data to History. | Edit, discard, vehicle switch and failed transaction tests. |
