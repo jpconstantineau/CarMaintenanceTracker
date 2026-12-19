@@ -1,10 +1,10 @@
-import { createCollection, getVehicle, saveVehicle, removeVehicle, getRecord, saveSession, updateRecord, removeRecord, listItems, saveItem, removeItem, COMMON_ITEMS, HISTORY_TYPES } from './history.js?v=5690864654b3';
-import { summarizeVehicle, vehicleHistory, maintenanceSummary, oilSummary } from './calculations.js?v=5690864654b3';
-import { serialize, deserialize, previewMerge, applyMerge } from './storage.js?v=5690864654b3';
+import { createCollection, getVehicle, saveVehicle, removeVehicle, getRecord, saveSession, updateRecord, removeRecord, listItems, saveItem, removeItem, COMMON_ITEMS, HISTORY_TYPES } from './history.js?v=d65a2bfdf465';
+import { summarizeVehicle, vehicleHistory, maintenanceSummary, oilSummary } from './calculations.js?v=d65a2bfdf465';
+import { serialize, deserialize, previewMerge, applyMerge } from './storage.js?v=d65a2bfdf465';
 
 const dateLabel = date => `${date}${date.length === 4 ? ' (year known)' : date.length === 7 ? ' (month known)' : ''}`;
 const mileageLabel = (value, unit) => value === null ? 'Mileage unknown' : `${new Intl.NumberFormat('en', { maximumFractionDigits: 3 }).format(value)} ${unit}`;
-const kindLabels = { observation: 'Check / inspection', odometer: 'Odometer reading', gap: 'Missing records', fueling: 'Fueling', 'oil-change': 'Oil change', 'oil-life': 'Oil-life reading', 'oil-level': 'Oil-level check', 'oil-top-up': 'Oil top-up', 'tire-change': 'Tire change', maintenance: 'Maintenance' };
+const kindLabels = { tires: 'Tire session', observation: 'Check / inspection', odometer: 'Odometer reading', gap: 'Missing records', fueling: 'Fueling', 'oil-change': 'Oil change', 'oil-life': 'Oil-life reading', 'oil-level': 'Oil-level check', 'oil-top-up': 'Oil top-up', 'tire-change': 'Tire change', maintenance: 'Maintenance' };
 const oilActions = [['oil-change', 'Change oil'], ['oil-life', 'Read oil life'], ['oil-level', 'Check oil level'], ['oil-top-up', 'Top up oil']];
 const fuelUnitLabels = { L: 'Litres (L)', 'US gal': 'US gallons (US gal)', 'Imp gal': 'Imperial gallons (Imp gal)' };
 
@@ -515,6 +515,13 @@ export async function start(document, storage) {
         row.append(element('p', message, 'review-note'));
       }
       const actions = element('div', undefined, 'actions');
+      if (record.kind === 'tires') {
+        const link = element('a', 'View or edit tire measurements in Roadbook');
+        link.href = './#history';
+        row.append(element('p', record.setName), link);
+        list.append(row);
+        return;
+      }
       actions.append(button(`Edit record ${index + 1}`, () => openHistoryEditor(record.id)), button(`Remove record ${index + 1}`, async () => {
         if (busy || !view.confirm(`Remove this ${kindLabels[record.kind].toLowerCase()} from ${dateLabel(record.date)}?`)) return;
         snapshot.collection = removeRecord(snapshot.collection, record.id);

@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <script>
+      try {
+        const theme = localStorage.getItem('car-maintenance-tracker.theme');
+        if (theme === 'light' || theme === 'dark') {
+          document.querySelector('meta[name="color-scheme"]').content = theme;
+        }
+      } catch { /* The system theme remains available when storage is blocked. */ }
+    </script>
+    <title>Car Maintenance Tracker</title>
+    <link rel="stylesheet" href="./advanced.css?v=d65a2bfdf465">
+  </head>
+  <body>
+    <header>
+      <h1>Car Maintenance Tracker</h1><a href="./">Return to Roadbook</a>
+      <button id="open-backups" type="button" class="secondary" hidden>JSON backups</button>
+      <div class="theme-control">
+        <label for="theme">Theme</label>
+        <select id="theme" name="theme">
+          <option value="system">System</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+        </select>
+        <p id="theme-status" role="status"></p>
+      </div>
+    </header>
+    <main>
+      <div class="save-state">
+        <p id="save-status" role="status">Opening local vehicles…</p>
+        <p id="storage-error" role="alert"></p>
+        <button id="retry" type="button" hidden>Retry local storage</button>
+      </div>
+
+      <section id="backups" aria-labelledby="backups-title" hidden>
+        <h2 id="backups-title" tabindex="-1">JSON backups</h2>
+        <div class="actions">
+          <button id="close-backups" type="button" class="secondary">Back to vehicles</button>
+          <button id="export-json" type="button">Export JSON</button>
+          <button id="export-recovery" type="button" class="secondary">Download recovery copy</button>
+        </div>
+        <p id="backup-error" role="alert" tabindex="-1"></p>
+        <form id="import-file-form" aria-labelledby="import-title">
+          <h3 id="import-title">Import app JSON</h3>
+          <div class="field">
+            <label for="import-file">App JSON file</label>
+            <input id="import-file" name="file" type="file" accept=".json,application/json" required>
+          </div>
+          <button id="preview-import" type="submit">Preview import</button>
+        </form>
+        <section id="import-preview" aria-labelledby="preview-title" hidden>
+          <h3 id="preview-title" tabindex="-1">Review import</h3>
+          <p id="import-counts"></p>
+          <p id="import-collection-note" hidden>This file is from a different collection. Merging keeps this collection's identity and matches records only by their IDs.</p>
+          <ul id="import-additions"></ul>
+          <form id="merge-form" aria-labelledby="preview-title" novalidate>
+            <div id="import-conflicts"></div>
+            <div class="actions">
+              <button id="merge-import" type="submit">Merge import</button>
+              <button id="cancel-import" type="button" class="secondary">Cancel import</button>
+            </div>
+          </form>
+          <h3>Restore entire collection</h3>
+          <p>Replacement uses only this file. Your current collection is saved as the recovery copy first, replacing any previous recovery copy.</p>
+          <button id="replace-import" type="button" class="secondary">Replace entire collection</button>
+        </section>
+      </section>
+
+      <section id="selection" aria-labelledby="selection-title" hidden>
+        <h2 id="selection-title" tabindex="-1">Your vehicles</h2>
+        <ul id="vehicle-list"></ul>
+        <button id="add-vehicle" type="button">Add vehicle</button>
+      </section>
+
+      <section id="vehicle-summary" aria-labelledby="vehicle-title" hidden>
+        <button id="all-vehicles" type="button" class="secondary">All vehicles</button>
+        <h2 id="vehicle-title" tabindex="-1"></h2>
+        <p id="vehicle-description"></p>
+        <dl>
+          <dt>Odometer units</dt><dd id="summary-units"></dd>
+          <dt>Fuel units</dt><dd id="summary-fuel-units"></dd>
+          <dt>Latest known mileage</dt><dd id="summary-mileage"></dd>
+          <dt>Vehicle history</dt><dd id="summary-history"></dd>
+          <dt>Notes</dt><dd id="summary-notes"></dd>
+        </dl>
+        <div class="actions">
+          <button id="record-history" type="button">Record history</button>
+          <button id="view-history" type="button" class="secondary">View history</button>
+          <button id="edit-vehicle" type="button" class="secondary">Edit vehicle details</button>
+        </div>
+        <section class="maintenance-section" aria-labelledby="maintenance-title">
+          <h3 id="maintenance-title">Maintenance items</h3>
+          <ul id="maintenance-list"></ul>
+          <button id="add-item" type="button" class="secondary">Add maintenance item</button>
+        </section>
+        <section class="oil-section">
+          <h3>Oil</h3>
+          <p id="oil-status"></p>
+          <button id="view-oil" type="button" class="secondary">Oil history and forecast</button>
+        </section>
+      </section>
+
+      <section id="oil-view" aria-labelledby="oil-title" hidden>
+        <button id="oil-summary" type="button" class="secondary">Vehicle summary</button>
+        <h2 id="oil-title" tabindex="-1"></h2>
+        <div id="oil-details"></div>
+        <div id="oil-actions" class="actions"></div>
+        <button id="oil-records" type="button" class="secondary">View oil records</button>
+      </section>
+
+      <section id="item-view" aria-labelledby="item-title" hidden>
+        <button id="item-summary" type="button" class="secondary">Vehicle summary</button>
+        <h2 id="item-title" tabindex="-1"></h2>
+        <div id="item-details"></div>
+        <div id="item-actions" class="actions"></div>
+      </section>
+
+      <section id="item-editor" aria-labelledby="item-editor-title" hidden>
+        <h2 id="item-editor-title" tabindex="-1"></h2>
+        <form id="item-form" aria-labelledby="item-editor-title" novalidate>
+          <fieldset id="item-fields">
+            <legend id="item-vehicle"></legend>
+            <div id="item-controls"></div>
+            <div class="actions">
+              <button id="submit-item" type="submit">Save item</button>
+              <button id="cancel-item" type="button" class="secondary">Cancel</button>
+              <button id="delete-item" type="button" class="secondary" hidden>Delete item</button>
+            </div>
+          </fieldset>
+          <p id="item-error" role="alert" tabindex="-1"></p>
+        </form>
+      </section>
+
+      <section id="history-view" aria-labelledby="history-title" hidden>
+        <button id="history-summary" type="button" class="secondary">Vehicle summary</button>
+        <h2 id="history-title" tabindex="-1"></h2>
+        <button id="history-add" type="button">Record history</button>
+        <button id="history-gap" type="button" class="secondary">Mark missing records</button>
+        <p id="history-empty">No entries yet.</p>
+        <ol id="history-list"></ol>
+      </section>
+
+      <section id="history-editor" aria-labelledby="history-editor-title" hidden>
+        <h2 id="history-editor-title" tabindex="-1"></h2>
+        <form id="history-form" aria-labelledby="history-editor-title" novalidate>
+          <fieldset id="history-fields">
+            <legend id="history-vehicle"></legend>
+            <div id="record-editors"></div>
+            <div id="session-add-actions" class="actions">
+              <button id="add-fueling" type="button" class="secondary">Fuel up</button>
+              <button id="add-oil-change" type="button" class="secondary">Change oil</button>
+              <button id="add-tire-change" type="button" class="secondary">Change tires</button>
+              <button id="add-maintenance" type="button" class="secondary">Other maintenance</button>
+              <button id="add-observation" type="button" class="secondary">Check / inspect</button>
+              <button id="add-odometer" type="button" class="secondary">Odometer reading</button>
+              <details id="oil-entry-actions">
+                <summary>Oil checks and top-ups</summary>
+                <div class="actions">
+                  <button id="add-oil-life" type="button" class="secondary">Read oil life</button>
+                  <button id="add-oil-level" type="button" class="secondary">Check oil level</button>
+                  <button id="add-oil-top-up" type="button" class="secondary">Top up oil</button>
+                </div>
+              </details>
+            </div>
+            <div class="actions history-submit">
+              <button id="submit-history" type="submit">Save records</button>
+              <button id="cancel-history" type="button" class="secondary">Cancel</button>
+            </div>
+          </fieldset>
+          <p id="history-error" role="alert" tabindex="-1"></p>
+        </form>
+      </section>
+
+      <section id="vehicle-editor" aria-labelledby="editor-title" hidden>
+        <h2 id="editor-title" tabindex="-1">Add vehicle</h2>
+        <form id="vehicle-form" aria-labelledby="editor-title" novalidate>
+          <fieldset id="editor-fields" aria-labelledby="editor-title">
+            <div class="field">
+              <label for="vehicle-name">Vehicle name (required)</label>
+              <p id="name-hint" class="hint">A name you recognize, such as “Blue Civic”. Up to 100 characters.</p>
+              <input id="vehicle-name" name="name" required maxlength="100" aria-describedby="name-hint" aria-invalid="false">
+              <p id="name-error" class="field-error" hidden></p>
+            </div>
+            <fieldset class="units">
+              <legend>Odometer units (required)</legend>
+              <div class="choices">
+                <div><input id="unit-km" name="odometerUnit" type="radio" value="km" required aria-invalid="false"><label for="unit-km">Kilometres (km)</label></div>
+                <div><input id="unit-mi" name="odometerUnit" type="radio" value="mi" required aria-invalid="false"><label for="unit-mi">Miles (mi)</label></div>
+              </div>
+              <p id="odometerUnit-error" class="field-error" hidden></p>
+            </fieldset>
+            <div class="field">
+              <label for="vehicle-fuel-unit">Fuel units</label>
+              <select id="vehicle-fuel-unit" name="fuelUnit">
+                <option value="L">Litres (L)</option>
+                <option value="US gal">US gallons (US gal)</option>
+                <option value="Imp gal">Imperial gallons (Imp gal)</option>
+              </select>
+            </div>
+            <details id="optional-vehicle-details">
+              <summary>Optional details</summary>
+            <div class="field">
+              <label for="vehicle-make">Make (optional)</label>
+              <input id="vehicle-make" name="make" maxlength="100" aria-invalid="false">
+              <p id="make-error" class="field-error" hidden></p>
+            </div>
+            <div class="field">
+              <label for="vehicle-model">Model (optional)</label>
+              <input id="vehicle-model" name="model" maxlength="100" aria-invalid="false">
+              <p id="model-error" class="field-error" hidden></p>
+            </div>
+            <div class="field">
+              <label for="vehicle-year">Year (optional)</label>
+              <input id="vehicle-year" name="year" inputmode="numeric" pattern="[0-9]{1,4}" maxlength="4" aria-invalid="false">
+              <p id="year-error" class="field-error" hidden></p>
+            </div>
+            <div class="field">
+              <label for="vehicle-notes">Notes (optional)</label>
+              <textarea id="vehicle-notes" name="notes" rows="4" maxlength="5000" aria-invalid="false"></textarea>
+              <p id="notes-error" class="field-error" hidden></p>
+            </div>
+            </details>
+            <div class="actions">
+              <button id="submit-vehicle" type="submit">Create vehicle</button>
+              <button id="cancel-edit" type="button" class="secondary">Cancel</button>
+              <button id="delete-vehicle" type="button" class="secondary" hidden>Delete vehicle</button>
+            </div>
+          </fieldset>
+          <p id="form-error" role="alert"></p>
+        </form>
+      </section>
+      <noscript><p>JavaScript is needed to open and save your vehicles on this device.</p></noscript>
+    </main>
+    <script type="module" src="./advanced.js?v=d65a2bfdf465"></script>
+  </body>
+</html>

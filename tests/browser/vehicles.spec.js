@@ -10,14 +10,14 @@ test('a full browser restart restores durable data @live', async ({ baseURL, bro
   let browserContext = await browserType.launchPersistentContext(profile, options);
   try {
     let page = await browserContext.newPage();
-    await page.goto('./');
+    await page.goto('./advanced.html');
     await createVehicle(page, 'Durable vehicle');
     await page.getByLabel('Theme', { exact: true }).selectOption('dark');
     const original = await loadSnapshot(page);
     await browserContext.close();
     browserContext = await browserType.launchPersistentContext(profile, options);
     page = await browserContext.newPage();
-    await page.goto('./');
+    await page.goto('./advanced.html');
     await expect(page.getByRole('heading', { name: 'Durable vehicle' })).toBeVisible();
     await expect(page.getByLabel('Theme', { exact: true })).toHaveValue('dark');
     expect(await loadSnapshot(page)).toEqual(original);
@@ -40,7 +40,7 @@ async function loadSnapshot(page) {
 }
 
 test('create, edit, isolate multiple vehicles and reopen the selected collection @live', async ({ page, context }) => {
-  await page.goto('./');
+  await page.goto('./advanced.html');
   await createVehicle(page);
   await expect(page.getByText('Unknown — No odometer readings recorded.')).toBeVisible();
   await expect(page.getByText('No entries yet. Earlier maintenance history is unknown.')).toBeVisible();
@@ -66,17 +66,21 @@ test('create, edit, isolate multiple vehicles and reopen the selected collection
   expect(current.collection.vehicles).toHaveLength(2);
   await page.close();
   const reopened = await context.newPage();
-  await reopened.goto('./');
+  await reopened.goto('./advanced.html');
   await expect(reopened.getByRole('heading', { name: 'Blue Civic' })).toBeVisible();
   await expect(reopened.locator('#summary-notes')).toHaveText('Earlier history unknown.\nMy first vehicle.');
   await expect(reopened.locator('#summary-units')).toHaveText('Kilometres (km)');
   expect(await loadSnapshot(reopened)).toEqual(current);
 });
 
-test('keyboard creation, accessible validation, correction and cancel @live', async ({ page }) => {
-  await page.goto('./');
+test('keyboard creation, accessible validation, correction and cancel @live', async ({ page, browserName }) => {
+  await page.goto('./advanced.html');
   await expect(page.getByRole('button', { name: 'Add vehicle', exact: true })).toBeVisible();
   await page.keyboard.press('Tab');
+  if (browserName !== 'webkit') {
+    await expect(page.getByRole('link', { name: 'Return to Roadbook' })).toBeFocused();
+    await page.keyboard.press('Tab');
+  }
   await expect(page.getByRole('button', { name: 'JSON backups', exact: true })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(page.getByLabel('Theme', { exact: true })).toBeFocused();
@@ -122,7 +126,7 @@ test('keyboard creation, accessible validation, correction and cancel @live', as
 });
 
 test('long and untrusted text stays readable on narrow screens @live', async ({ page }, testInfo) => {
-  await page.goto('./');
+  await page.goto('./advanced.html');
   const longName = 'A'.repeat(100);
   await createVehicle(page, longName);
   await page.getByRole('button', { name: 'Edit vehicle details' }).click();
@@ -159,7 +163,7 @@ test('aborted real IndexedDB write preserves editable work, never announces succ
       if (message) window.saveMessages.push(message);
     }).observe(document, { subtree: true, childList: true, characterData: true });
   });
-  await page.goto('./');
+  await page.goto('./advanced.html');
   await page.getByRole('button', { name: 'Add vehicle', exact: true }).click();
   await page.getByLabel('Vehicle name (required)').fill('Recover me');
   await page.getByLabel('Miles (mi)', { exact: true }).check();
@@ -179,7 +183,7 @@ test('aborted real IndexedDB write preserves editable work, never announces succ
 });
 
 test('failed update preserves the last committed vehicle and retries without changing its ID', async ({ page }) => {
-  await page.goto('./');
+  await page.goto('./advanced.html');
   await createVehicle(page, 'Original');
   const before = await loadSnapshot(page);
   await page.evaluate(() => {
@@ -209,7 +213,7 @@ test('unavailable storage is retryable and cannot start an overwriting collectio
       return open.apply(this, args);
     };
   });
-  await page.goto('./');
+  await page.goto('./advanced.html');
   await expect(page.getByRole('status')).toHaveText('Could not open local vehicles.');
   await expect(page.getByRole('button', { name: 'Add vehicle', exact: true })).toBeHidden();
   await page.evaluate(() => { window.allowStorage = true; });
@@ -218,7 +222,7 @@ test('unavailable storage is retryable and cannot start an overwriting collectio
 });
 
 test('a prior v1 collection reopens and edits without replacing IDs, notes or deletion markers', async ({ page }) => {
-  await page.goto('./');
+  await page.goto('./advanced.html');
   await expect(page.getByRole('status')).toHaveText('No vehicles saved yet.');
   await page.evaluate(async collection => {
     // Seed exactly what the preceding release stored, before the new loader runs.
@@ -235,7 +239,7 @@ test('a prior v1 collection reopens and edits without replacing IDs, notes or de
   }, fixture);
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Older Civic' })).toBeVisible();
-  expect((await loadSnapshot(page)).collection).toEqual({ ...fixture, schemaVersion: 5, items: [], vehicles: fixture.vehicles.map(vehicle => ({ ...vehicle, fuelUnit: 'L' })) });
+  expect((await loadSnapshot(page)).collection).toEqual({ ...fixture, schemaVersion: 6, items: [], vehicles: fixture.vehicles.map(vehicle => ({ ...vehicle, fuelUnit: 'L' })) });
   await page.getByRole('button', { name: 'All vehicles' }).click();
   await createVehicle(page, 'Another vehicle');
   const result = (await loadSnapshot(page)).collection;
@@ -245,7 +249,7 @@ test('a prior v1 collection reopens and edits without replacing IDs, notes or de
 });
 
 test('unsupported saved versions are exposed without resetting stored data', async ({ page }) => {
-  await page.goto('./');
+  await page.goto('./advanced.html');
   await createVehicle(page);
   const original = await loadSnapshot(page);
   const future = { ...original.collection, schemaVersion: 99 };
@@ -276,10 +280,10 @@ test('unsupported saved versions are exposed without resetting stored data', asy
 });
 
 test('stale tabs cannot overwrite a newer committed collection', async ({ page, context }) => {
-  await page.goto('./');
+  await page.goto('./advanced.html');
   await createVehicle(page, 'Original');
   const other = await context.newPage();
-  await other.goto('./');
+  await other.goto('./advanced.html');
   await expect(other.getByRole('heading', { name: 'Original' })).toBeVisible();
   await page.getByRole('button', { name: 'Edit vehicle details' }).click();
   await other.getByRole('button', { name: 'Edit vehicle details' }).click();

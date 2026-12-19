@@ -13,7 +13,7 @@ async function snapshot(page) {
 
 test('system changes, saved overrides and cross-tab changes preserve draft and focus @live', async ({ page, context }) => {
   await page.emulateMedia({ colorScheme: 'light' });
-  await page.goto('./');
+  await page.goto('./advanced.html');
   await expect(themeControl(page)).toHaveValue('system');
   await expectPalette(page, false);
   await page.getByRole('button', { name: 'Add vehicle', exact: true }).click();
@@ -35,7 +35,7 @@ test('system changes, saved overrides and cross-tab changes preserve draft and f
   await expectPalette(page, false);
   await notes.focus();
   const other = await context.newPage();
-  await other.goto('./');
+  await other.goto('./advanced.html');
   await expect(themeControl(other)).toHaveValue('light');
   await themeControl(other).selectOption('dark');
   await expect(themeControl(page)).toHaveValue('dark');
@@ -62,7 +62,7 @@ test('saved theme is applied before application modules load', async ({ page }) 
   await page.addInitScript(key => localStorage.setItem(key, 'dark'), themeKey);
   await page.route(/\/app\.js(?:\?.*)?$/, route => route.abort());
   await page.emulateMedia({ colorScheme: 'light' });
-  await page.goto('./');
+  await page.goto('./advanced.html');
   await expectPalette(page, true);
   await expect(page.locator('meta[name="color-scheme"]')).toHaveAttribute('content', 'dark');
 });
@@ -71,7 +71,7 @@ test('blocked preference storage still permits theme selection and vehicle savin
   await page.addInitScript(() => Object.defineProperty(window, 'localStorage', {
     get() { throw new DOMException('Blocked for this test', 'SecurityError'); }
   }));
-  await page.goto('./');
+  await page.goto('./advanced.html');
   await expect(page.locator('#theme-status')).toBeHidden();
   await themeControl(page).selectOption('dark');
   await expectPalette(page, true);
@@ -85,7 +85,7 @@ test('blocked preference storage still permits theme selection and vehicle savin
 });
 
 test('both themes retain phone targets, focus, validation and reflow at enlarged text @live', async ({ page }, testInfo) => {
-  await page.goto('./');
+  await page.goto('./advanced.html');
   await expect(page.locator('footer')).toHaveCount(0);
   await expect(page.getByText('Your vehicles, one history at a time.')).toHaveCount(0);
   await expect(page.locator('section:visible')).toHaveCSS('border-top-width', '0px');
@@ -131,7 +131,7 @@ test('both themes retain phone targets, focus, validation and reflow at enlarged
 
 test('forced colors retain native boundaries and keyboard focus', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'Forced-colors emulation is supported in Chromium.');
-  await page.goto('./');
+  await page.goto('./advanced.html');
   await themeControl(page).selectOption('dark');
   await page.emulateMedia({ forcedColors: 'active' });
   expect(await canvas(page).evaluate(element => getComputedStyle(element).getPropertyValue('--primary').trim())).toBe('CanvasText');

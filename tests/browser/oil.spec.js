@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 async function openCar(page) {
-  await page.goto('./');
+  await page.goto('./advanced.html');
   await page.getByRole('button', { name: 'Add vehicle', exact: true }).click();
   await page.getByLabel('Vehicle name (required)').fill('Oil car');
   await page.getByLabel('Kilometres (km)', { exact: true }).check();

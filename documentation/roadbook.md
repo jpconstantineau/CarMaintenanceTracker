@@ -1,0 +1,17 @@
+# Roadbook interface decisions
+
+The driver should be able to record a rotation and up to 32 gauge values in one visit, then compare the same four tires across seasons on another device. The new interface uses the existing IndexedDB and conflict resolution contracts. The advanced page retains the previous design guide and workflows.
+
+| Source | Purpose | User intent | Verification |
+| --- | --- | --- | --- |
+| index.html, .bar, .wrap, nav | Keep four destinations at the top or under a thumb below 760px. Constrain desktop tables to 1100px. Leave 16px phone gutters, 12px at the smallest width. | Move between entry and analysis without horizontal page scrolling. | 320px browser journey, phone and desktop screenshots. |
+| .hero, .brand, mark.svg, road.png | Group the selected vehicle, reading and primary action. The landscape has copy space on the left. No text lives in the illustration. The icon identifies the installed app. | Check which log is active before entering mileage. | Phone framing, long vehicle test. |
+| .grid, .panel, .quick, .row, .badge | Put the tire layout beside four frequent actions while they fit. Separate dated rows by a hairline. Use shape and label alongside category colors. | Log service without opening a general form. | Service and fuel journey. |
+| .diagram, car.svg, .wheel, .set | Keep front at top. Align each letter with its corner. Collapse labels vertically below 580px and keep the set selector in the heading. | Choose a specific tire even after rotation. | Rotation and seasonal transfer journeys. |
+| entry.js, .placement, .patterns, .tabs, .gauge | Start with one tire. Use a fixed point column and two equal number fields. Previous values are placeholders only. Hide movement controls until needed. | Enter either edge in any order, save partial sessions, check averages and swaps. | Full grid, Enter, partial and duplicate validation tests. |
+| dialog, form, .footer, focus styling | Native modal containment, named close button, 44px targets, 16px inputs, 3px focus outline and a sticky save row above the phone safe area. | Reach Save without scrolling past unused notes. Avoid losing unsaved work on cancel. | Keyboard, dark and narrow tests, offline entry. |
+| views.js, .plots, .scroll, table | Use a common scale, one small plot per tire and actual session points. Allow wide comparisons to scroll inside their own region. | Compare uneven wear without confounding elapsed time and storage. | Visual comparison with three sessions and unit tests of partial means. |
+| app.js, .filters, .empty, .log | Keep search and filtering in History. Hide blank details and state when nothing matches. | Find and correct a specific reading. | Edit, filter and reload journey. |
+| Transfer, Settings, notice, alert | Explain where data lives at export time, expose merge choices and recovery, keep a failed form open and announce success only after commit. | Move a backup without duplicating history. | Round trip between contexts, migration and invalid backup tests. |
+
+The local palette pairs evergreen actions with a light surface, reverses text and backgrounds in dark mode and reserves red for errors and deletion. Larger corners distinguish grouped surfaces from the controls inside them. The main page omits account controls, a setup wizard, empty graphs, threshold guesses and generated mileage. No physical phone or assistive technology audit is implied by browser emulation.

@@ -1,12 +1,12 @@
 import { test, expect } from '@playwright/test';
 import { createServer } from 'node:http';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import { once } from 'node:events';
 
 for (const fixture of ['pre-history-release', 'pre-maintenance-release', 'pre-backup-release', 'pre-oil-release']) {
 test(`a cached ${fixture} upgrades to history and maintenance without clearing browser data`, async ({ page }) => {
   const previous = JSON.parse(await readFile(new URL(`../fixtures/${fixture}.json`, import.meta.url)));
-  const current = Object.fromEntries(await Promise.all(Object.keys(previous.assets).map(async name =>
+  const current = Object.fromEntries(await Promise.all((await readdir(new URL('../../docs/', import.meta.url))).map(async name =>
     [name, await readFile(new URL(`../../docs/${name}`, import.meta.url), 'utf8')])));
   let assets = previous.assets;
   const server = createServer((request, response) => {
@@ -51,8 +51,11 @@ test(`a cached ${fixture} upgrades to history and maintenance without clearing b
     // New document, same origin and cached assets: no routes or cache-clearing reload.
     await page.goto(`${url}?updated`);
     await expect(page.getByRole('heading', { name: 'Existing vehicle', exact: true })).toBeVisible();
+    await page.getByRole('link', {name:'History'}).click();
+    if (fixture === 'pre-maintenance-release') await expect(page.locator('#rows')).toContainText('Earlier unassigned filter replacement');
+    if (fixture === 'pre-oil-release') await expect(page.locator('#rows')).toContainText('Old oil change');
+    await page.goto(`${url}advanced.html`);
     await page.getByRole('button', { name: 'View history', exact: true }).click();
-    await expect(page.getByRole('heading', { name: 'History — Existing vehicle' })).toBeVisible({ timeout: 2000 });
     await page.getByRole('button', { name: 'Record history', exact: true }).click();
     await page.getByRole('button', { name: 'Change oil', exact: true }).click();
     await expect(page.getByLabel('Date (required)', { exact: true })).toHaveAttribute('type', 'date');

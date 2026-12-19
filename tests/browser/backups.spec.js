@@ -13,7 +13,7 @@ async function preview(page, collection) {
 test('export, preview, cancel, merge twice and recover a replacement @live', async ({ page }, testInfo) => {
   const saved = History.saveVehicle(History.createCollection(), { name: 'Imported car', odometerUnit: 'mi' });
   const incoming = History.saveSession(saved.collection, { vehicleId: saved.vehicleId, date: '2024-02', odometerUnit: 'mi' }, [{ kind: 'oil-change', notes: '<b>Literal note</b>' }]).collection;
-  await page.goto('./');
+  await page.goto('./advanced.html');
   await page.getByRole('button', { name: 'JSON backups' }).click();
   await preview(page, incoming);
   await page.getByRole('button', { name: 'Cancel import' }).click();
@@ -58,7 +58,7 @@ test('export, preview, cancel, merge twice and recover a replacement @live', asy
 });
 
 test('replacement stores a usable recovery snapshot atomically and rejects stale writers', async ({ page }) => {
-  await page.goto('./');
+  await page.goto('./advanced.html');
   const result = await page.evaluate(async () => {
     const { createLocalStorage } = await import('./storage.js');
     const { createCollection, saveVehicle } = await import('./history.js');
@@ -86,7 +86,7 @@ test('conflict choices preserve identity, show literal versions and work at narr
   const local = History.saveSession(saved.collection, { vehicleId: saved.vehicleId, date: '2024', odometerUnit: 'km' }, [{ kind: 'oil-change', notes: 'Local oil change' }]).collection;
   let incoming = History.saveVehicle(local, { name: 'Renamed car', odometerUnit: 'mi', notes: '<img src=x>' + 'Long'.repeat(90) }, saved.vehicleId).collection;
   incoming = History.saveSession(incoming, { vehicleId: saved.vehicleId, date: '2025', odometerUnit: 'mi' }, [{ kind: 'observation', notes: 'Imported check' }]).collection;
-  await page.goto('./');
+  await page.goto('./advanced.html');
   await page.getByRole('button', { name: 'JSON backups' }).click();
   await preview(page, local);
   await page.getByRole('button', { name: 'Merge import', exact: true }).click();
@@ -122,7 +122,7 @@ test('conflict choices preserve identity, show literal versions and work at narr
 
 test('invalid files and aborted merge/recovery writes leave data intact and allow retry', async ({ page }) => {
   const local = History.saveVehicle(History.createCollection(), { name: 'Keep this car', odometerUnit: 'km' }).collection;
-  await page.goto('./');
+  await page.goto('./advanced.html');
   await page.getByRole('button', { name: 'JSON backups' }).click();
   await preview(page, local);
   await page.getByRole('button', { name: 'Merge import', exact: true }).click();
@@ -168,7 +168,7 @@ test('invalid files and aborted merge/recovery writes leave data intact and allo
 
 test('a valid file with a merge-only identity collision can still replace the collection recoverably', async ({ page }) => {
   const local = History.saveVehicle(History.createCollection(), { name: 'Old collection', odometerUnit: 'km' }).collection;
-  await page.goto('./');
+  await page.goto('./advanced.html');
   await page.getByRole('button', { name: 'JSON backups' }).click();
   await preview(page, local);
   await page.getByRole('button', { name: 'Merge import', exact: true }).click();

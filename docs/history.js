@@ -1,5 +1,5 @@
 export const FORMAT = 'car-maintenance-tracker';
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 6;
 export const FUEL_UNITS = ['L', 'US gal', 'Imp gal'];
 
 export class ValidationError extends Error {
@@ -181,7 +181,28 @@ function validateGap(record) {
   timestamp(record.updatedAt);
 }
 
+// Positions run FL, FR, RL, RR. Samples stay indexed by permanent tire
+// letter A-D and alternate inside/outside for each of the four gauge points.
+function validateTires(record, collection, version = SCHEMA_VERSION) {
+  requireValue(version >= 6, 'Tire sessions need version 6.');
+  const { setName, operation, before, after, readings, ...event } = record;
+  validateEvent(event, collection, version);
+  text(setName, 'setName', 60, true);
+  requireValue(setName === setName.trim(), 'Remove spaces around the tire set name.');
+  requireValue(['measure', 'rotate', 'install', 'remove'].includes(operation), 'Choose a tire activity.');
+  for (const layout of [before, after]) {
+    requireValue(typeof layout === 'string' && [...layout].sort().join('') === 'ABCD', 'Assign each tire exactly once.');
+  }
+  requireValue(operation !== 'rotate' || before !== after, 'Move at least two tires to log a rotation.');
+  requireValue(['remove', 'rotate'].includes(operation) || before === after, 'Only rotations and removal plans have two layouts.');
+  requireValue(Array.isArray(readings) && readings.length === 4 && readings.every(tire =>
+    Array.isArray(tire) && tire.length === 8 && tire.every(n => n === null || (Number.isFinite(n) && n >= 0 && n <= 100))),
+  'Enter tread depths from 0 to 100 mm or leave them blank.');
+  requireValue(operation !== 'measure' || readings.some(tire => tire.some(n => n !== null)), 'Enter at least one tread measurement.');
+}
+
 const recordValidators = new Map([
+  ['tires', validateTires],
   ...['odometer', 'observation', 'fueling', 'oil-change', 'oil-life', 'oil-level', 'oil-top-up', 'tire-change', 'maintenance'].map(kind => [kind, validateEvent]),
   ['gap', validateGap],
 ]);
@@ -239,7 +260,7 @@ function validateVersion(collection, version) {
 }
 
 export function migrateCollection(collection) {
-  if ([1, 2, 3, 4].includes(collection?.schemaVersion)) {
+  if ([1, 2, 3, 4, 5].includes(collection?.schemaVersion)) {
     validateVersion(collection, collection.schemaVersion);
     const migrated = structuredClone(collection);
     migrated.schemaVersion = SCHEMA_VERSION;

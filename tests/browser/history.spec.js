@@ -6,7 +6,7 @@ async function fillDate(row, value, label = 'Date') {
 }
 
 async function openVehicle(page) {
-  await page.goto('./');
+  await page.goto('./advanced.html');
   await page.getByRole('button', { name: 'Add vehicle', exact: true }).click();
   await page.getByLabel('Vehicle name (required)').fill('History car');
   await page.getByLabel('Kilometres (km)', { exact: true }).check();
